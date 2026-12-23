@@ -76,6 +76,10 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
   - **Manual Finish (`Pass / Finish Run`):** Players may end the run manually at any point (guarded by a lightweight 1930s confirmation prompt so accidental taps cannot end an active run). Finalizes current score, records statistics, clears active in-progress save (or locks Daily Bag in completed summary mode), and opens the Game Over summary modal.
   - **Automatic Run End:** After any word submission or tile discard, if `bag_remaining == 0` and total remaining player tiles (`rack_tiles + staged_tiles`) is fewer than `5` (including `0` remaining tiles on a 20-word Full Bag Clear), the run ends automatically, awards the Full Bag Clear Bonus if all 100 tiles were scored across 20 words, records statistics, and displays the Game Over summary modal.
 
+### 2.4 Domain State Machine & Coordinator Implementation
+- **Run State Machine (`GameSession` in `game/scripts/game_session.gd`):** Pure-domain `RefCounted` state machine managing `"daily"` and `"free_play"` runs on top of `LetterBag` and `WordBank` (injected or resolved dynamically from `/root/WordBank`). Maintains 12 fixed rack slot entries (`Array[String]`, `""` when empty or staged) and 5 Word Stage slots (`{"letter": String, "origin_rack_index": int}`), exposes `stage_rack_tile()`, `unstage_slot()`, `backspace_stage()`, `clear_stage()`, `submit_word()` (emitting `submission_rejected` with `"need_5_letters"`, `"invalid_word"`, `"no_word_bank"`, or `"not_in_progress"` without mutating staged tiles or `active_2x_slot`), `swap_rack_tile()` / `swap_stage_tile()`, `discard_rack_tile()` / `discard_stage_tile()`, `shuffle_rack()` (using an isolated `_shuffle_rng` so `LetterBag` RNG and order remain untouched), `finish_run()`, `build_run_summary()`, and typed lifecycle signals (`state_changed`, `word_submitted`, `submission_rejected`, `run_completed`).
+- **Runtime Autoload Coordinator (`GameManagerAutoLoad` in `game/autoloads/game_manager.gd`):** Registered as `GameManager` under `[autoload]` in `game/project.godot` (using `GameManagerAutoLoad` as `class_name` so headless unit tests can instantiate it without singleton identifier collisions). Manages the active `GameSession` lifecycle via `start_daily_run()`, `start_free_play_run()`, `start_run()`, atomic `restore_session()`, `serialize_active_session()`, and `clear_session()`, resolves `/root/WordBank` dynamically, and forwards all four `GameSession` signals while detaching replaced or cleared sessions.
+
 ---
 
 ## 3. Game Modes, Time Tracking & Result Sharing
@@ -173,7 +177,7 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
     - `schema_version` (`int`)
     - `mode` (`"daily"` or `"free_play"`)
     - `utc_date` (`"YYYY-MM-DD"`, used to validate Daily Bag rollover)
-    - `rng_seed` / `rng_state` (`int`, serialized safely on disk such as decimal strings and parsed back to `int` before `LetterBag.from_dict()`, because `JSON.parse_string()` parses JSON numbers as IEEE 754 float64 with 53-bit integer precision and would otherwise round large 64-bit RNG state values)
+    - `rng_seed` / `rng_state` (`int`, encoded as canonical decimal strings in `GameSession.to_dict()` and parsed back to `int` in `GameSession.from_dict()` before restoring `LetterBag.from_dict()`, because `JSON.parse_string()` parses JSON numbers as IEEE 754 float64 with 53-bit integer precision and would otherwise round large 64-bit RNG state values; `LetterBag` itself continues to use integer `rng_seed`/`rng_state` fields)
     - `bag_tiles` (`Array` of remaining tile entries in exact draw order)
     - `rack_tiles` (`Array` of 12 rack slot states)
     - `staged_tiles` (`Array` of 5 Word Stage slot states and origin rack indices)
@@ -184,6 +188,7 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
     - `discards_used` (`int`)
     - `elapsed_seconds` (`int`)
     - `status` (`"IN_PROGRESS"` or `"COMPLETED"`)
+    - `full_bag_cleared` (`bool`)
   - Automatically flushes on every gameplay mutation (stage/unstage, submit word, swap, discard, shuffle, finish) and on `NOTIFICATION_APPLICATION_FOCUS_OUT`, `NOTIFICATION_APPLICATION_PAUSED`, `NOTIFICATION_WM_WINDOW_FOCUS_OUT`, and `NOTIFICATION_WM_CLOSE_REQUEST`.
 - **REQ-5.2 - Lifetime Mode Statistics (`StatsManager`):**
   - Persisted to `user://stats.json` with segregated `"daily"` and `"free_play"` dictionaries.
