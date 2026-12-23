@@ -101,7 +101,7 @@ jobs:
           fi
 
       - name: Export Android AAB
-        run: godot --verbose --headless --path ./game --export-release "Android" Game.aab
+        run: godot --verbose --headless --path ./game --export-release "Android" FiveLetterDraw.aab
 
       - name: Verify Android Build Inputs
         run: |
@@ -171,7 +171,7 @@ jobs:
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Game-Android
+          name: FiveLetterDraw-Android
           path: |
             ./game/*.aab
             ./game/*-native-debug-symbols.zip

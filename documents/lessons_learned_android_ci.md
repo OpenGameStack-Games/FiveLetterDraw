@@ -55,7 +55,7 @@ Google Play requires apps targeting Android 15+ to support 16 KiB memory page si
 
 ## 9. Native Debug Symbols and ProGuard Obfuscation Mapping
 Google Play Console flags warnings if native debug symbols and obfuscation mapping files are not provided alongside an Android App Bundle.
-- **Fix:** In `game/export_presets.cfg`, set `gradle_build/export_debug_symbols=true`. Godot outputs `*-native-debug-symbols.zip` in `game/`, and Gradle outputs `game/android/build/outputs/mapping/release/mapping.txt`. Upload both alongside `Game.aab` in `.github/workflows/android_release.yml`.
+- **Fix:** In `game/export_presets.cfg`, set `gradle_build/export_debug_symbols=true`. Godot outputs `*-native-debug-symbols.zip` in `game/`, and Gradle outputs `game/android/build/outputs/mapping/release/mapping.txt`. Upload both alongside `FiveLetterDraw.aab` in `.github/workflows/android_release.yml` and `.github/workflows/play_release.yml`.
 
 ## 10. Plain Text Runtime Assets Need Explicit Export Filters
 When `export_filter="all_resources"` is used, Godot only packages files it recognizes as imported engine resources. Plain data files loaded via `FileAccess` (such as `.txt` word lists or `.json` data tables) do not generate `.import` files and are omitted from exports unless `include_filter` matches them.
@@ -77,11 +77,12 @@ Rigid minimum heights on child panels can cause `VBoxContainer` to overflow on s
 A pure layout-calculation helper that computes target rects for UI regions allows unit tests to verify layout math deterministically in headless mode without waiting for rendered frames.
 - **Recommendation:** Use deterministic layout-math unit tests as the fast CI baseline, and pair them with MCP visual QA (`python mcp_client.py screenshot`) or frame-based integration tests when tuning animations, font metrics, or theme styling.
 
-## 15. Optional Direct Google Play Store Deployment
-If automating direct uploads to Google Play via `r0adkll/upload-google-play@v1`:
+## 15. Automated Google Play Store Deployment (`.github/workflows/play_release.yml`)
+Automated uploads to Google Play are implemented in `.github/workflows/play_release.yml` via `r0adkll/upload-google-play@v1`:
 - **Prerequisites:** The app must complete its first upload and review manually in Google Play Console before the Google Play Developer API allows automated releases.
-- **Authentication:** Store the Google Cloud Service Account JSON in a `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` GitHub Secret and grant it release permissions in Play Console.
-- **Diagnostic Artifacts:** Upload `./game/*.aab`, `./game/android/build/outputs/mapping/release/mapping.txt`, and `./game/*-native-debug-symbols.zip` together after the signing step, guarded by `if: startsWith(github.ref, 'refs/tags/v')`.
+- **Triggers & Track Selection:** Triggers on `push: tags: ['v*']` and `workflow_dispatch` with a `track` choice (`internal`, `alpha`, `beta`, `production`, defaulting to `production`), using least-privilege `permissions: contents: read` while leaving GitHub Release uploads solely to `.github/workflows/android_release.yml`.
+- **Authentication & Secret Guards:** Bind `KEYSTORE_BASE64` and `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` to workflow `env:` variables per Section 16 (`if: env.KEYSTORE_BASE64 != ''` for signing, and `if: env.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON != '' && env.KEYSTORE_BASE64 != ''` for upload).
+- **Upload Payload:** Deploy `packageName: com.AudrainEntertainment.FiveLetter` with `releaseFiles: game/*.aab`, `mappingFile: game/android/build/outputs/mapping/release/mapping.txt`, and `status: completed`, while archiving `.aab`, `mapping.txt`, and `*-native-debug-symbols.zip` as the `FiveLetterDraw-Android` workflow artifact.
 
 ## 16. GitHub Actions Disallows the `secrets` Context Directly in Step `if:` Conditionals
 When guarding a workflow step based on whether an optional repository secret is configured (such as `KEYSTORE_BASE64` in a template repository or `BUTLER_API_KEY` for Itch.io), writing `if: ${{ secrets.KEYSTORE_BASE64 != '' }}` on a step causes GitHub Actions' workflow parser to reject the entire workflow file on push (`This run likely failed because of a workflow file issue`), because `secrets` is not an allowed context in `steps[*].if`.

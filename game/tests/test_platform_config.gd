@@ -15,6 +15,8 @@ func test_android_and_web_export_presets() -> void:
 	assert_file_exists("res://assets/icons/icon.png", "icon.png should exist.")
 	assert_file_exists("res://assets/icons/icon_foreground.png", "icon_foreground.png should exist.")
 	assert_file_exists("res://assets/icons/icon_background.png", "icon_background.png should exist.")
+	assert_file_exists("res://assets/words/words.txt", "words.txt runtime dictionary should exist.")
+	assert_true(FileAccess.file_exists("res://assets/words/words.txt"), "FileAccess.file_exists must find res://assets/words/words.txt.")
 	var icon_tex: Texture2D = load("res://assets/icons/icon.png") as Texture2D
 	assert_not_null(icon_tex, "icon.png should load cleanly as a valid Texture2D.")
 
@@ -26,6 +28,13 @@ func test_android_and_web_export_presets() -> void:
 		var web_filter: String = str(cfg.get_value("preset.1", "include_filter", ""))
 		assert_contains(android_filter, "*.ttf", "Android preset include_filter must include '*.ttf'.")
 		assert_contains(web_filter, "*.ttf", "Web preset include_filter must include '*.ttf'.")
+		assert_contains(android_filter, "*.txt", "Android preset include_filter must include '*.txt'.")
+		assert_contains(web_filter, "*.txt", "Web preset include_filter must include '*.txt'.")
+
+		var package_id: String = str(cfg.get_value("preset.0.options", "package/unique_name", ""))
+		assert_eq(package_id, "com.AudrainEntertainment.FiveLetter", "Android package/unique_name must preserve exact mixed-case legacy ID.")
+		var android_export_path: String = str(cfg.get_value("preset.0", "export_path", ""))
+		assert_eq(android_export_path, "FiveLetterDraw.aab", "Android export_path must be FiveLetterDraw.aab.")
 
 		var export_version: String = str(cfg.get_value("preset.0.options", "version/name", ""))
 		var project_version: String = str(ProjectSettings.get_setting("application/config/version", ""))
@@ -42,8 +51,10 @@ func test_project_settings() -> void:
 	assert_contains(content, "window/stretch/mode=\"canvas_items\"", "Stretch mode should be canvas_items.")
 	assert_contains(content, "window/stretch/aspect=\"expand\"", "Stretch aspect should be expand.")
 	assert_contains(content, "emulate_touch_from_mouse=true", "Emulate touch from mouse should be enabled.")
+	assert_contains(content, "window/vsync/vsync_mode=1", "VSync mode 1 should be enabled for mobile power efficiency.")
 	assert_contains(content, "renderer/rendering_method=\"gl_compatibility\"", "Renderer should be set to gl_compatibility.")
 	assert_contains(content, "renderer/rendering_method.mobile=\"gl_compatibility\"", "Mobile renderer should be set to gl_compatibility.")
+	assert_contains(content, "textures/vram_compression/import_etc2_astc=true", "ETC2/ASTC VRAM compression must be enabled for Android export.")
 	assert_contains(content, "McpInteractionServer=\"*res://autoloads/mcp_interaction_server.gd\"", "McpInteractionServer should point to res://autoloads/mcp_interaction_server.gd.")
 	assert_file_exists("res://autoloads/mcp_interaction_server.gd", "mcp_interaction_server.gd should exist in res://autoloads/.")
 	assert_file_exists("res://AGENTS.md", "game/AGENTS.md directory rules file should exist.")
