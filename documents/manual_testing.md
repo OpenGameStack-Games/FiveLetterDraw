@@ -97,3 +97,15 @@ This document outlines the strict manual testing procedures required before any 
 - **Expected:** The `#121212` boot splash displays the monochrome 1930s `"F"` tile mascot cleanly without distortion or clipping, and the Android adaptive launcher icon keeps the entire mascot centered cleanly inside all mask shapes over the `#121212` background.
 - **Step 3 (Once UI Screens Are Wired):** Open `MainMenu`, `GameplayScreen`, and `HowToPlayModal` across Windows, Android (notched/cutout portrait devices), and Web/HTML5 builds.
 - **Expected:** All buttons, panels, and separators render with `theme_1930s.tres` monochrome styling and crisp Unicode glyphs (zero missing-glyph boxes), `SafeAreaLayout` prevents overlap with display cutouts and gesture bars, and `RulesTextScaler` fits all rules text inside `HowToPlayModal` without scrolling or clipping.
+
+## Test 2.2: Main Menu Layout, Dynamic Resume & Daily UTC Countdown Verification
+- **Step 1:** Run the headless Godot import pass and unit test suite (`godot --headless --editor --quit --path game` and `godot --headless --path game -s res://tests/test_runner.gd`) and inspect the live Main Menu at `720x1280`.
+- **Expected:** All `test_main_menu.gd` cases pass with `0 Failed`, and launching the game boots directly into `MainMenu` showing the static 1930s mascot centerpiece (`260px` height), crisp non-touching `FIVE LETTER DRAW` title glyphs (`variation_embolden = 0.45`), `"100 Tiles. Five Letters."` subtitle, `Daily Bag\n[YYYY-MM-DD]`, `Free Play`, a `2px` white `HSeparator`, and `Statistics` / `How to Play` / `Credits` buttons with zero clipping or overlap.
+- **Step 2:** Create in-progress saves for Daily Bag (today's UTC date) and Free Play, then relaunch or return focus to the Main Menu and tap each primary button.
+- **Expected:** Button labels switch to `Resume Daily Bag\n[YYYY-MM-DD]` and `Resume Free Play`, tapping restores the saved session and passes saved `elapsed_seconds` to `TimeManager.start()`, and corrupted saves fall back cleanly to a fresh run.
+- **Step 3:** Complete today's Daily Bag and return to the Main Menu, then observe the Daily Bag button over several seconds and tap it.
+- **Expected:** `DailyButton` displays `Daily Bag - Completed\n[Next in: HH:MM:SS]`, ticks down live every second toward `00:00:00 UTC`, and tapping opens completed summary review mode (`daily_requested(true)`) without overwriting completion state or resetting the daily record.
+- **Step 4:** Place an in-progress Daily Bag save from a prior UTC date (`utc_date != today`), then launch or trigger `NOTIFICATION_APPLICATION_FOCUS_IN` on the Main Menu.
+- **Expected:** `DailyManager.purge_stale_daily_save()` clears the stale save and `DailyButton` immediately resets to `Daily Bag\n[YYYY-MM-DD]` for the current UTC day.
+- **Step 5:** Tap `Statistics`, `How to Play`, and `Credits`.
+- **Expected:** Each button emits its typed request signal (`statistics_requested`, `how_to_play_requested`, `credits_requested`) and opens `statistics_screen.tscn`, `how_to_play_modal.tscn`, or `credits_modal.tscn` as a non-duplicate child overlay when present.
