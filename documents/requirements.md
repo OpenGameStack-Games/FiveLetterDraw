@@ -114,30 +114,42 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
 
 ### 4.1 Theme Palette & Typography
 - **REQ-4.1 - 1930s Rubber-Hose Monochrome Palette (`theme_1930s.tres` & `theme_constants.gd`):**
-  - **Primary Background:** `#121212` (`Color(0.0705882, 0.0705882, 0.0705882, 1)`) OLED-friendly dark charcoal (prevents OLED smearing and eye strain while matching boot splash and clear color).
-  - **Surface / Card Fill:** `#0e0e10` deep ink panels and `#1c1c1e` normal interactive button/tile surfaces (`#2c2c30` hover, `#0e0e10` pressed).
-  - **Borders & Foreground Ink:** Crisp `#FFFFFF` solid white rounded borders (`2px` buttons/tiles with `8px` corner radius; `3px` modal cards with `12px` corner radius) and `#FFFFFF` typography.
+  - Assigned globally via `gui/theme/custom="res://resources/theme_1930s.tres"` in `game/project.godot` (alongside `gui/theme/custom_font="res://resources/default_font.tres"`), backed by `ThemeConstants` (`game/scripts/theme_constants.gd`, `class_name ThemeConstants`, `extends RefCounted`):
+  - **Primary Monochrome Palette:**
+    - `COLOR_BG_DARK = Color("#121212")`: OLED-friendly dark charcoal primary background (prevents OLED smearing and eye strain while matching boot splash and clear color).
+    - `COLOR_PANEL_BG = Color("#0e0e10")`: Deep ink panel fill and `Button` pressed surface.
+    - `COLOR_SURFACE_NORMAL = Color("#1c1c1e")`: Normal interactive button and tile surface.
+    - `COLOR_SURFACE_HOVER = Color("#2c2c30")`: Hover and focus interactive button surface.
+    - `COLOR_SURFACE_DISABLED = Color("#141416")`: Disabled button surface.
+    - `COLOR_FOREGROUND = Color("#ffffff")`: Solid white borders and primary typography.
+    - `COLOR_MUTED_TEXT = Color("#b3b3b3")`: Secondary and disabled button label ink (`font_disabled_color`).
+  - **Borders & Geometry (`ThemeConstants` & `theme_1930s.tres`):**
+    - `Button` (`normal`, `hover`, `focus`, `pressed`, `disabled`): `StyleBoxFlat` with `BORDER_WIDTH_BUTTON = 2` (`2px` `#ffffff` border) and `CORNER_RADIUS_BUTTON = 8` (`8px` corner radius).
+    - `Panel` & `PanelContainer`: `StyleBoxFlat` with `#0e0e10` fill, `BORDER_WIDTH_PANEL = 3` (`3px` `#ffffff` border), and `CORNER_RADIUS_PANEL = 12` (`12px` corner radius).
+    - `HSeparator`: `StyleBoxLine` with `#ffffff` color and `SEPARATOR_THICKNESS = 2` (`2px` thickness).
   - **Strictly Reserved Functional Chromatic Accents:** Chromatic color is prohibited in general chrome and menus, and reserved strictly for gameplay feedback:
-    - **Active `2x Letter` Slot Highlight:** Warm vintage gold/amber (`#d4a017` / `#f59e0b`) border and `2x` badge.
-    - **Valid Word / Full Clear Feedback:** Flat vintage green (`#538d4e`).
-    - **Invalid Word / Discard Warning Feedback:** Flat vintage red (`#b53b3b` / `Color(0.83, 0.18, 0.18)`).
-    - **Swap Selection Highlight:** Flat orange (`#f57c00` / `Color(0.96, 0.49, 0.0)`).
+    - **Active `2x Letter` Slot Highlight (`COLOR_BONUS_2X = Color("#d4a017")`):** Warm vintage gold/amber border and `2x` badge.
+    - **Valid Word / Full Clear Feedback (`COLOR_VALID_WORD = Color("#538d4e")`):** Flat vintage green.
+    - **Invalid Word / Discard Warning Feedback (`COLOR_INVALID_ERROR = Color("#b53b3b")`):** Flat vintage red.
+    - **Swap Selection Highlight (`COLOR_SWAP_HIGHLIGHT = Color("#f57c00")`):** Flat orange.
 - **REQ-4.2 - Bundled Font Stack & Web/HTML5 Symbol Fallbacks:**
-  - Browser WASM exports cannot access OS system fonts. All themes and custom fonts must retain `res://assets/fonts/NotoSansSymbols-Regular.ttf` and `res://assets/fonts/DejaVuSans.ttf` in their `FontVariation` `fallbacks` array (building on `res://resources/default_font.tres`).
-  - Every Unicode symbol used across buttons and badges (`☰`, `✕`, `▸`, `▾`, `★`, `↺`, `↻`, `⌫`, `▶`, `→`, `<`, `||`) must be verified via `font.has_char(ord(ch))` in automated unit tests.
+  - Browser WASM exports cannot access OS system fonts. Both `res://resources/default_font.tres` and `res://resources/theme_1930s.tres` (`default_font`, `Button/fonts/font`, and `Label/fonts/font`) explicitly set `base_font = res://assets/fonts/DejaVuSans.ttf` alongside `res://assets/fonts/NotoSansSymbols-Regular.ttf` and `res://assets/fonts/DejaVuSans.ttf` in their `FontVariation` `fallbacks` array (never `SystemFont`). Explicitly binding `base_font` prevents Godot `4.7.2` headless `FontVariation.has_char()` crashes when `gui/theme/custom` overrides the default theme and locks glyph metrics across Windows, Android, and Web/WASM.
+  - Every Unicode symbol used across buttons and badges (`☰`, `✕`, `▸`, `▾`, `★`, `↺`, `↻`, `⌫`, `▶`, `→`, `<`, `|`, plus `||` composed from `|`) is verified via `font.has_char(ord(ch))` in automated unit tests (`game/tests/test_theme_and_helpers.gd`).
 
 ### 4.2 Mascot & Iconography
 - **REQ-4.3 - 1930s Mascot Integration:**
-  - A custom 1930s rubber-hose monochrome cartoon mascot (pie-eyes, white cartoon gloves, chunky letter tiles, ink-black and white palette) appears across:
+  - Custom 1930s rubber-hose monochrome **Five Letter Draw** mascot artwork (3D-beveled `"F"` letter tile with corner `"4"` point value, pie-cut eyes, white cartoon gloves with 3 knuckle dashes, `"5"` drawstring tile bag, crossed walking legs with vintage shoes, and crisp white die-cut sticker contour; zero chromatic pixels) appears across:
     1. **Boot Splash (`game/project.godot`):** `#121212` background showing only `res://assets/icons/icon.png` (no text or version overlays).
-    2. **Application & Adaptive Launcher Icons:** `res://assets/icons/icon.png` (`512x512`), `res://assets/icons/icon_foreground.png` (`432x432` transparent foreground), and `res://assets/icons/icon_background.png` (`432x432` solid `#121212` background).
-    3. **Main Menu Centerpiece:** Static, crisp `TextureRect` above the game title.
-    4. **Pause Overlay & Game Over Modal:** Mascot vignette illustration inside the modal cards.
+    2. **Application & Adaptive Launcher Icons:** `res://assets/icons/icon.png` (`512x512` RGBA), `res://assets/icons/icon_foreground.png` (`432x432` RGBA transparent foreground with artwork centered inside Android's inner 66% / `284x284` safe mask zone), and `res://assets/icons/icon_background.png` (`432x432` solid `#121212` background), all tracked directly in Git (`filter: unset`, zero LFS pointers).
+    3. **Studio Attribution Badge (`res://assets/icons/AudrainEntertainment.png`):** Official `1024x1024` circular monochrome Audrain Entertainment badge committed directly in Git for Credits attribution.
+    4. **Main Menu Centerpiece:** Static, crisp `TextureRect` above the game title.
+    5. **Pause Overlay & Game Over Modal:** Mascot vignette illustration inside the modal cards.
 
 ### 4.3 Portrait Layout & Screen Specifications
-- **REQ-4.4 - Responsive Portrait Layout & Safe Areas:**
-  - Logical viewport: `720x1280` portrait (`window/handheld/orientation=1`, `window/stretch/mode="canvas_items"`, `window/stretch/aspect="expand"`).
-  - Top-level screens apply runtime cutout and gesture-bar insets from `DisplayServer.get_display_safe_area()` on `_ready()` and `NOTIFICATION_RESIZED` (`SafeAreaLayout`), with `screen/immersive_mode=false` in `game/export_presets.cfg`.
+- **REQ-4.4 - Responsive Portrait Layout & Safe Areas (`SafeAreaLayout` in `game/scripts/safe_area_layout.gd`):**
+  - Logical viewport: `720x1280` portrait (`window/handheld/orientation=1`, `window/stretch/mode="canvas_items"`, `window/stretch/aspect="expand"`), with `screen/immersive_mode=false` in `game/export_presets.cfg`.
+  - Top-level screens use `SafeAreaLayout` (`class_name SafeAreaLayout`, `extends MarginContainer`), exposing configurable `base_margin_left`, `base_margin_top`, `base_margin_right`, and `base_margin_bottom`.
+  - Updates `margin_left`, `margin_top`, `margin_right`, and `margin_bottom` theme constant overrides on `_ready()` and `NOTIFICATION_RESIZED` via `apply_safe_area_margins()` and `apply_insets()`, scaling physical cutout/gesture-bar insets from `DisplayServer.get_display_safe_area()` into logical viewport coordinates via `calculate_safe_insets(safe_area, window_size, viewport_size, window_origin)` (supporting desktop `window_origin` translation and adding zero extra offset in headless mode or when insets are zero).
 - **REQ-4.5 - Main Menu Screen (`res://scenes/main_menu.tscn`):**
   - Displays 1930s mascot, `FIVE LETTER DRAW` title, primary mode buttons (**Daily Bag** with Resume / Completed UTC countdown state, and **Free Play** with dynamic `Resume Free Play` label when an active save exists), a `2px` white `HSeparator`, and secondary utility buttons (**Statistics**, **How to Play**, **Credits**).
 - **REQ-4.6 - Gameplay Screen (`res://scenes/gameplay_screen.tscn`):**
@@ -163,7 +175,7 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
     5. **Total Words Built** (integer)
     6. **Full Bag Clears** (integer count of 100-tile / 20-word clears)
 - **REQ-4.10 - How to Play Modal (`res://scenes/how_to_play_modal.tscn`):**
-  - Responsive full-viewport 1930s card using `RulesTextScaler` dynamic shrink-to-fit typography (`scroll_active = false`) covering the 100-tile bag & 12-tile rack, standard 5-letter words (repeating letters allowed), `+10` word bonus + rotating `2x Letter` slot, Swap (`3` charges, keeps Full Clear alive) vs. Discard (unlimited, forfeits Full Clear), and Daily Bag vs. Free Play rules.
+  - Responsive full-viewport 1930s card using `RulesTextScaler` (`game/scripts/rules_text_scaler.gd`, `class_name RulesTextScaler`, `extends RichTextLabel`), which enforces `scroll_active = false`, exposes configurable `max_font_size = 32` and `min_font_size = 14`, and calls `scale_text_to_fit() -> int` (updating `normal_font_size` and `bold_font_size` on `_ready()`, `resized`, and `visibility_changed`) so rules copy covering the 100-tile bag & 12-tile rack, standard 5-letter words (repeating letters allowed), `+10` word bonus + rotating `2x Letter` slot, Swap (`3` charges, keeps Full Clear alive) vs. Discard (unlimited, forfeits Full Clear), and Daily Bag vs. Free Play rules fits cleanly without scrolling or clipping.
 - **REQ-4.11 - Credits Modal (`res://scenes/credits_modal.tscn`):**
   - 1930s card presenting 3 horizontal attribution rows with `144x144` circular monochrome badges and `web_icon.png` browser-launch buttons (`OS.shell_open()`, no raw URL strings printed in labels):
     1. **Open Game Stack:** `res://assets/icons/OpenGameStackMonoChrome.png`, `"Developed by Open Game Stack"`, `https://opengamestack.org/`
