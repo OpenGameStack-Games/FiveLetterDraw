@@ -1,3 +1,5 @@
 [gd_scene format=3]
 
-[node name="Node" type="Node"]
+[ext_resource type="PackedScene" path="res://scenes/main_menu.tscn" id="1_main_menu"]
+
+[node name="MainMenu" instance=ExtResource("1_main_menu")]
