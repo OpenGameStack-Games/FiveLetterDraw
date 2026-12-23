@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://scenes/tile_rack.tscn" id="5_tile_rack"]
 [ext_resource type="FontFile" path="res://assets/fonts/DejaVuSans.ttf" id="6_dejavu"]
 [ext_resource type="FontFile" path="res://assets/fonts/NotoSansSymbols-Regular.ttf" id="7_symbols"]
+[ext_resource type="PackedScene" path="res://scenes/pause_overlay.tscn" id="8_pause_overlay"]
+[ext_resource type="PackedScene" path="res://scenes/game_over_modal.tscn" id="9_game_over_modal"]
 
 [sub_resource type="FontVariation" id="FontVariation_bold_40"]
 base_font = ExtResource("6_dejavu")
@@ -581,3 +583,11 @@ theme_override_styles/hover = SubResource("StyleBoxFlat_confirm_finish_hover")
 theme_override_styles/focus = SubResource("StyleBoxFlat_confirm_finish_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_confirm_finish_pressed")
 text = "Finish Run"
+
+[node name="PauseOverlay" parent="." instance=ExtResource("8_pause_overlay")]
+visible = false
+layout_mode = 1
+
+[node name="GameOverModal" parent="." instance=ExtResource("9_game_over_modal")]
+visible = false
+layout_mode = 1

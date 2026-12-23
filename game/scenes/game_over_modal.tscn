@@ -1,0 +1,371 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://resources/theme_1930s.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/game_over_modal.gd" id="2_script"]
+[ext_resource type="Script" path="res://scripts/safe_area_layout.gd" id="3_safe_area"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon.png" id="4_mascot"]
+[ext_resource type="FontFile" path="res://assets/fonts/DejaVuSans.ttf" id="5_dejavu"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansSymbols-Regular.ttf" id="6_symbols"]
+
+[sub_resource type="FontVariation" id="FontVariation_bold_45"]
+base_font = ExtResource("5_dejavu")
+fallbacks = Array[Font]([ExtResource("6_symbols"), ExtResource("5_dejavu")])
+variation_embolden = 0.45
+
+[sub_resource type="FontVariation" id="FontVariation_bold_40"]
+base_font = ExtResource("5_dejavu")
+fallbacks = Array[Font]([ExtResource("6_symbols"), ExtResource("5_dejavu")])
+variation_embolden = 0.4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal_card"]
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(0.05490196, 0.05490196, 0.0627451, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_metric_card"]
+content_margin_left = 12.0
+content_margin_top = 12.0
+content_margin_right = 12.0
+content_margin_bottom = 12.0
+bg_color = Color(0.10980392, 0.10980392, 0.11764706, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary_normal"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary_hover"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(0.9019608, 0.9019608, 0.9019608, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary_pressed"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="GameOverModal" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+
+[node name="SafeAreaLayout" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 36
+script = ExtResource("3_safe_area")
+base_margin_left = 24
+base_margin_top = 36
+base_margin_right = 24
+base_margin_bottom = 36
+
+[node name="CenterContainer" type="CenterContainer" parent="SafeAreaLayout"]
+layout_mode = 2
+
+[node name="CardPanel" type="PanelContainer" parent="SafeAreaLayout/CenterContainer"]
+custom_minimum_size = Vector2(620, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal_card")
+
+[node name="CardVBox" type="VBoxContainer" parent="SafeAreaLayout/CenterContainer/CardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="MascotRect" type="TextureRect" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox"]
+custom_minimum_size = Vector2(0, 156)
+layout_mode = 2
+texture = ExtResource("4_mascot")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeaderVBox" type="VBoxContainer" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="TitleLabel" type="Label" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/HeaderVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 42
+text = "RUN COMPLETE"
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="BonusCalloutLabel" type="Label" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/HeaderVBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3254902, 0.5529412, 0.30588236, 1)
+theme_override_fonts/font = SubResource("FontVariation_bold_40")
+theme_override_font_sizes/font_size = 24
+text = "★ +100 Bonus"
+horizontal_alignment = 1
+
+[node name="ModeSubtitleLabel" type="Label" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/HeaderVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 22
+text = "FREE PLAY"
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="HeaderSeparator" type="HSeparator" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox"]
+layout_mode = 2
+
+[node name="MetricsGrid" type="GridContainer" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
+columns = 2
+
+[node name="ScoreCard" type="PanelContainer" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="ScoreVBox" type="VBoxContainer" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid/ScoreCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="ScoreCaption" type="Label" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid/ScoreCard/ScoreVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "FINAL SCORE"
+horizontal_alignment = 1
+
+[node name="FinalScoreValue" type="Label" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid/ScoreCard/ScoreVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 34
+text = "0"
+horizontal_alignment = 1
+
+[node name="WordsCard" type="PanelContainer" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="WordsVBox" type="VBoxContainer" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid/WordsCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="WordsCaption" type="Label" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid/WordsCard/WordsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "WORDS BUILT"
+horizontal_alignment = 1
+
+[node name="WordsBuiltValue" type="Label" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid/WordsCard/WordsVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 34
+text = "0/20"
+horizontal_alignment = 1
+
+[node name="BestWordCard" type="PanelContainer" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="BestWordVBox" type="VBoxContainer" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid/BestWordCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="BestWordCaption" type="Label" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid/BestWordCard/BestWordVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "BEST WORD"
+horizontal_alignment = 1
+
+[node name="BestWordValue" type="Label" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid/BestWordCard/BestWordVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_40")
+theme_override_font_sizes/font_size = 24
+text = "---"
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="TimeCard" type="PanelContainer" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 96)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="TimeVBox" type="VBoxContainer" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid/TimeCard"]
+layout_mode = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="TimeCaption" type="Label" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid/TimeCard/TimeVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "ACTIVE TIME"
+horizontal_alignment = 1
+
+[node name="ActiveTimeValue" type="Label" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/MetricsGrid/TimeCard/TimeVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 30
+text = "00:00"
+horizontal_alignment = 1
+
+[node name="CountdownLabel" type="Label" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 22
+text = "Next Daily Bag in 00:00:00"
+horizontal_alignment = 1
+
+[node name="ShareStatusLabel" type="Label" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox"]
+visible = false
+modulate = Color(1, 1, 1, 0)
+custom_minimum_size = Vector2(0, 28)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3254902, 0.5529412, 0.30588236, 1)
+theme_override_fonts/font = SubResource("FontVariation_bold_40")
+theme_override_font_sizes/font_size = 20
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ShareButton" type="Button" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox"]
+visible = false
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+theme_override_colors/font_hover_color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+theme_override_colors/font_focus_color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+theme_override_colors/font_pressed_color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 30
+theme_override_styles/normal = SubResource("StyleBoxFlat_primary_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_primary_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_primary_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_primary_pressed")
+text = "Share Results"
+
+[node name="PlayAgainButton" type="Button" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox"]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+theme_override_colors/font_hover_color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+theme_override_colors/font_focus_color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+theme_override_colors/font_pressed_color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 30
+theme_override_styles/normal = SubResource("StyleBoxFlat_primary_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_primary_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_primary_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_primary_pressed")
+text = "Play Again"
+
+[node name="SecondaryButtonsRow" type="HBoxContainer" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="StatsButton" type="Button" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/SecondaryButtonsRow"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 26
+text = "Statistics"
+
+[node name="MainMenuButton" type="Button" parent="SafeAreaLayout/CenterContainer/CardPanel/CardVBox/SecondaryButtonsRow"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 26
+text = "Main Menu"
+
+[node name="CountdownTimer" type="Timer" parent="."]
+wait_time = 1.0
+one_shot = false
