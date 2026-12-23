@@ -11,6 +11,7 @@ An open-source 1930s-styled Godot 4.7.2 word game where you draw from a 100-tile
   - **Discard (unlimited):** Permanently trashes a chosen tile and draws a replacement, forfeiting the `+100` Full Bag Clear bonus.
   - **Shuffle & Finish:** Shuffle rearranges unstaged rack tiles for free; Finish ends the run via a confirmation prompt.
 - **Daily Bag, Free Play & Auto-Save:** **Daily Bag** uses a shared UTC date seed (`YYYY-MM-DD`), locks after completion with a live `HH:MM:SS` UTC midnight countdown and spoiler-free sharing, and **Free Play** offers unlimited randomly seeded runs. Both modes atomically auto-save mid-run progress to `user://saves/`.
+- **Lifetime Statistics:** Full-screen opaque **Statistics** screen (accessible from Main Menu, active gameplay, and Game Over) tracks segregated **Daily Bag** and **Free Play** lifetime metrics (`Games Played`, `Best Score`, `Average Score`, `Best Single Word`, `Total Words Built`, and `Full Bag Clears`) while concealing active boards.
 - **Touch & Keyboard Controls:** Tap tiles to stage/unstage, or use `A-Z` to stage matching rack letters, `Backspace` to return the last staged tile, `Enter` to submit, and `Escape` to cancel Swap/Discard targeting or close modals.
 
 ## Getting Started
