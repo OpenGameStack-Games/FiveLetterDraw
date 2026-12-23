@@ -1,0 +1,125 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://resources/theme_1930s.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/how_to_play_modal.gd" id="2_script"]
+[ext_resource type="Script" path="res://scripts/safe_area_layout.gd" id="3_safe_area"]
+[ext_resource type="Script" path="res://scripts/rules_text_scaler.gd" id="4_scaler"]
+[ext_resource type="FontFile" path="res://assets/fonts/DejaVuSans.ttf" id="5_dejavu"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansSymbols-Regular.ttf" id="6_symbols"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal_card"]
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(0.05490196, 0.05490196, 0.0627451, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="FontVariation" id="FontVariation_title_bold"]
+base_font = ExtResource("5_dejavu")
+fallbacks = Array[Font]([ExtResource("6_symbols"), ExtResource("5_dejavu")])
+variation_embolden = 0.45
+
+[sub_resource type="FontVariation" id="FontVariation_rules_normal"]
+base_font = ExtResource("5_dejavu")
+fallbacks = Array[Font]([ExtResource("6_symbols"), ExtResource("5_dejavu")])
+
+[sub_resource type="FontVariation" id="FontVariation_rules_bold"]
+base_font = ExtResource("5_dejavu")
+fallbacks = Array[Font]([ExtResource("6_symbols"), ExtResource("5_dejavu")])
+variation_embolden = 0.45
+
+[node name="HowToPlayModal" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.0705882, 0.0705882, 0.0705882, 0.94)
+
+[node name="SafeAreaLayout" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 48
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 48
+script = ExtResource("3_safe_area")
+base_margin_left = 24
+base_margin_top = 48
+base_margin_right = 24
+base_margin_bottom = 48
+
+[node name="CardPanel" type="PanelContainer" parent="SafeAreaLayout"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal_card")
+
+[node name="ContentVBox" type="VBoxContainer" parent="SafeAreaLayout/CardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="TitleLabel" type="Label" parent="SafeAreaLayout/CardPanel/ContentVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_title_bold")
+theme_override_font_sizes/font_size = 64
+text = "HOW TO PLAY"
+horizontal_alignment = 1
+
+[node name="TitleSeparator" type="HSeparator" parent="SafeAreaLayout/CardPanel/ContentVBox"]
+layout_mode = 2
+
+[node name="RulesText" type="RichTextLabel" parent="SafeAreaLayout/CardPanel/ContentVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/default_color = Color(1, 1, 1, 1)
+theme_override_fonts/normal_font = SubResource("FontVariation_rules_normal")
+theme_override_fonts/bold_font = SubResource("FontVariation_rules_bold")
+theme_override_font_sizes/normal_font_size = 30
+theme_override_font_sizes/bold_font_size = 30
+bbcode_enabled = true
+text = "[b]Goal:[/b] Draw from a 100-tile weighted bag (1 to 10 points per tile, no blanks) onto your 3x4 12-tile rack to build high-scoring 5-letter English words.
+
+[b]Words:[/b] Repeating letters, plurals, and inflections are all allowed. Tap rack tiles to stage 5 letters, then submit. You may reuse valid words if you hold the tiles.
+
+[b]Scoring:[/b] Every valid word earns a +10 base bonus plus all 5 tile values. One active slot grants a 2x Letter bonus and rotates right after each word (Slot 1 → 2 → 3 → 4 → 5 → 1).
+
+[b]Full Bag Clear:[/b] Score all 100 tiles across 20 words with zero discards for a +100 bonus.
+
+[b]Swap vs. Discard:[/b] Swap (3 charges) returns a tile to the bag, reshuffles, and draws a replacement while keeping Full Bag Clear alive. Discard (unlimited) permanently trashes a tile to break jams, forfeiting Full Bag Clear. Shuffle rearranges your rack for free.
+
+[b]Modes:[/b] Daily Bag deals one shared UTC seed per day with live countdown lockout on completion. Free Play offers unlimited runs with fresh random seeds."
+scroll_active = false
+script = ExtResource("4_scaler")
+max_font_size = 30
+min_font_size = 14
+
+[node name="CloseButton" type="Button" parent="SafeAreaLayout/CardPanel/ContentVBox"]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "Got It!"
