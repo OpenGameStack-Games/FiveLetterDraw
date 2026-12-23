@@ -25,6 +25,7 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
   - **5 pts (`1` tile):** `K x1`
   - **8 pts (`2` tiles):** `J x1`, `X x1`
   - **10 pts (`2` tiles):** `Q x1`, `Z x1`
+  - **Implementation (`LetterBag` in `game/scripts/letter_bag.gd`):** Deterministic `RefCounted` bag using canonical alphabetical pre-shuffle order (`CANONICAL_LETTERS`), seeded `RandomNumberGenerator` Fisher-Yates shuffling (`setup(seed_value: int)`), index `0` as the next draw slot, and strictly typed API (`get_letter_points`, `draw_tiles`, `draw_one`, `swap_tile`, `remaining_count`, `is_empty`, `peek_remaining`, `to_dict`, and atomic `from_dict`). `swap_tile()` preserves `remaining_count()` by returning a valid tile, reshuffling via the internal RNG, and drawing 1 replacement tile.
 - **REQ-2.2 - 12-Tile Thumb-Friendly Rack (`3x4`):** At the start of a run, 12 tiles are drawn from the 100-tile bag onto a portrait `3x4` rack (3 rows of 4 chunky 1930s tiles, or 4 columns by 3 rows). Empty rack slots (when the bag is depleted late in a run or while a tile is staged above) remain visible containers (`visible = true` with empty/placeholder styling or `modulate.a = 0.0`) so `GridContainer` never collapses or shifts neighboring rack coordinates.
 - **REQ-2.3 - 5-Slot Word Stage:** Positioned directly above the 12-tile rack, the Word Stage holds 5 horizontal letter slots (`Slot 1` through `Slot 5`, indexed `0..4`):
   - **Staging a Tile:** Tapping an available tile on the rack moves it into the leftmost empty slot on the Word Stage (linking it to its origin rack index so returning it restores its exact rack slot).
@@ -172,7 +173,7 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
     - `schema_version` (`int`)
     - `mode` (`"daily"` or `"free_play"`)
     - `utc_date` (`"YYYY-MM-DD"`, used to validate Daily Bag rollover)
-    - `rng_seed` / `rng_state` (`int`)
+    - `rng_seed` / `rng_state` (`int`, serialized safely on disk such as decimal strings and parsed back to `int` before `LetterBag.from_dict()`, because `JSON.parse_string()` parses JSON numbers as IEEE 754 float64 with 53-bit integer precision and would otherwise round large 64-bit RNG state values)
     - `bag_tiles` (`Array` of remaining tile entries in exact draw order)
     - `rack_tiles` (`Array` of 12 rack slot states)
     - `staged_tiles` (`Array` of 5 Word Stage slot states and origin rack indices)
