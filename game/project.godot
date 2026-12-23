@@ -22,6 +22,7 @@ config/icon="res://assets/icons/icon.png"
 [autoload]
 
 McpInteractionServer="*res://autoloads/mcp_interaction_server.gd"
+WordBank="*res://autoloads/word_bank.gd"
 
 [display]
 

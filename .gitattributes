@@ -88,3 +88,6 @@
 # Template starter assets (stored directly in Git so GitHub template instantiation works)
 game/assets/fonts/* -filter -diff -merge -text
 game/assets/icons/* -filter -diff -merge -text
+
+# Keep curated runtime word list with LF line endings across all OS checkouts
+game/assets/words/*.txt text eol=lf
