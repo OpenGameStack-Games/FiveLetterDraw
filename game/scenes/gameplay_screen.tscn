@@ -1,0 +1,583 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://resources/theme_1930s.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/gameplay_screen.gd" id="2_script"]
+[ext_resource type="Script" path="res://scripts/safe_area_layout.gd" id="3_safe_area"]
+[ext_resource type="PackedScene" path="res://scenes/word_stage.tscn" id="4_word_stage"]
+[ext_resource type="PackedScene" path="res://scenes/tile_rack.tscn" id="5_tile_rack"]
+[ext_resource type="FontFile" path="res://assets/fonts/DejaVuSans.ttf" id="6_dejavu"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansSymbols-Regular.ttf" id="7_symbols"]
+
+[sub_resource type="FontVariation" id="FontVariation_bold_40"]
+base_font = ExtResource("6_dejavu")
+fallbacks = Array[Font]([ExtResource("7_symbols"), ExtResource("6_dejavu")])
+variation_embolden = 0.4
+
+[sub_resource type="FontVariation" id="FontVariation_bold_45"]
+base_font = ExtResource("6_dejavu")
+fallbacks = Array[Font]([ExtResource("7_symbols"), ExtResource("6_dejavu")])
+variation_embolden = 0.45
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud_panel"]
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+bg_color = Color(0.05490196, 0.05490196, 0.0627451, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toast_default"]
+content_margin_left = 14.0
+content_margin_top = 6.0
+content_margin_right = 14.0
+content_margin_bottom = 6.0
+bg_color = Color(0.05490196, 0.05490196, 0.0627451, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_submit_normal"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_submit_hover"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.9019608, 0.9019608, 0.9019608, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_submit_pressed"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_utility_normal"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.10980392, 0.10980392, 0.11764706, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_utility_hover"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.17254902, 0.17254902, 0.1882353, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_utility_pressed"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.05490196, 0.05490196, 0.0627451, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_utility_disabled"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
+bg_color = Color(0.07843137, 0.07843137, 0.08627451, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.45, 0.47, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal_card"]
+content_margin_left = 28.0
+content_margin_top = 28.0
+content_margin_right = 28.0
+content_margin_bottom = 28.0
+bg_color = Color(0.05490196, 0.05490196, 0.0627451, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_confirm_finish_normal"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.24, 0.11, 0.11, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.7098039, 0.23137255, 0.23137255, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_confirm_finish_hover"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.32, 0.14, 0.14, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.7098039, 0.23137255, 0.23137255, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_confirm_finish_pressed"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.16, 0.07, 0.07, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.7098039, 0.23137255, 0.23137255, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="GameplayScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+
+[node name="SafeAreaLayout" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+script = ExtResource("3_safe_area")
+base_margin_left = 24
+base_margin_top = 24
+base_margin_right = 24
+base_margin_bottom = 24
+
+[node name="ContentVBox" type="VBoxContainer" parent="SafeAreaLayout"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderRow" type="HBoxContainer" parent="SafeAreaLayout/ContentVBox"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="BackButton" type="Button" parent="SafeAreaLayout/ContentVBox/HeaderRow"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_40")
+theme_override_font_sizes/font_size = 32
+text = "<"
+
+[node name="HeaderCenter" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="ModeTitleLabel" type="Label" parent="SafeAreaLayout/ContentVBox/HeaderRow/HeaderCenter"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_40")
+theme_override_font_sizes/font_size = 22
+text = "FREE PLAY"
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="TimerLabel" type="Label" parent="SafeAreaLayout/ContentVBox/HeaderRow/HeaderCenter"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 22
+text = "00:00"
+horizontal_alignment = 1
+
+[node name="StatsButton" type="Button" parent="SafeAreaLayout/ContentVBox/HeaderRow"]
+custom_minimum_size = Vector2(96, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Stats"
+
+[node name="PauseButton" type="Button" parent="SafeAreaLayout/ContentVBox/HeaderRow"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_40")
+theme_override_font_sizes/font_size = 26
+text = "||"
+
+[node name="HudPanel" type="PanelContainer" parent="SafeAreaLayout/ContentVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hud_panel")
+
+[node name="HudVBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/HudPanel"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="HudMetricsRow" type="HBoxContainer" parent="SafeAreaLayout/ContentVBox/HudPanel/HudVBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ScoreLabel" type="Label" parent="SafeAreaLayout/ContentVBox/HudPanel/HudVBox/HudMetricsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("FontVariation_bold_40")
+theme_override_font_sizes/font_size = 22
+text = "SCORE: 0"
+horizontal_alignment = 0
+
+[node name="BagLabel" type="Label" parent="SafeAreaLayout/ContentVBox/HudPanel/HudVBox/HudMetricsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "BAG: 88"
+horizontal_alignment = 1
+
+[node name="WordsLabel" type="Label" parent="SafeAreaLayout/ContentVBox/HudPanel/HudVBox/HudMetricsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "WORDS: 0/20"
+horizontal_alignment = 2
+
+[node name="HudDivider" type="HSeparator" parent="SafeAreaLayout/ContentVBox/HudPanel/HudVBox"]
+layout_mode = 2
+
+[node name="LastWordLabel" type="Label" parent="SafeAreaLayout/ContentVBox/HudPanel/HudVBox"]
+custom_minimum_size = Vector2(0, 26)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 18
+text = "STAGE A 5-LETTER WORD"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="TopBoardSpacer" type="Control" parent="SafeAreaLayout/ContentVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="ToastOverlay" type="PanelContainer" parent="SafeAreaLayout/ContentVBox"]
+modulate = Color(1, 1, 1, 0)
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_toast_default")
+
+[node name="ToastLabel" type="Label" parent="SafeAreaLayout/ContentVBox/ToastOverlay"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_40")
+theme_override_font_sizes/font_size = 20
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="WordStage" parent="SafeAreaLayout/ContentVBox" instance=ExtResource("4_word_stage")]
+layout_mode = 2
+
+[node name="MidBoardSpacer" type="Control" parent="SafeAreaLayout/ContentVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.4
+mouse_filter = 2
+
+[node name="TileRack" parent="SafeAreaLayout/ContentVBox" instance=ExtResource("5_tile_rack")]
+layout_mode = 2
+
+[node name="BottomBoardSpacer" type="Control" parent="SafeAreaLayout/ContentVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.8
+mouse_filter = 2
+
+[node name="PrimaryActionsRow" type="HBoxContainer" parent="SafeAreaLayout/ContentVBox"]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BackspaceButton" type="Button" parent="SafeAreaLayout/ContentVBox/PrimaryActionsRow"]
+custom_minimum_size = Vector2(96, 76)
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_40")
+theme_override_font_sizes/font_size = 34
+text = "⌫"
+
+[node name="ClearButton" type="Button" parent="SafeAreaLayout/ContentVBox/PrimaryActionsRow"]
+custom_minimum_size = Vector2(140, 76)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Clear"
+
+[node name="SubmitButton" type="Button" parent="SafeAreaLayout/ContentVBox/PrimaryActionsRow"]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+theme_override_colors/font_hover_color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+theme_override_colors/font_focus_color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+theme_override_colors/font_pressed_color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+theme_override_colors/font_disabled_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("StyleBoxFlat_submit_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_submit_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_submit_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_submit_pressed")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_utility_disabled")
+text = "SUBMIT WORD"
+
+[node name="TacticalActionsRow" type="HBoxContainer" parent="SafeAreaLayout/ContentVBox"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ShuffleButton" type="Button" parent="SafeAreaLayout/ContentVBox/TacticalActionsRow"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_utility_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_utility_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_utility_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_utility_pressed")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_utility_disabled")
+text = "Shuffle"
+
+[node name="SwapButton" type="Button" parent="SafeAreaLayout/ContentVBox/TacticalActionsRow"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_utility_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_utility_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_utility_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_utility_pressed")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_utility_disabled")
+text = "Swap (3)"
+
+[node name="DiscardButton" type="Button" parent="SafeAreaLayout/ContentVBox/TacticalActionsRow"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_utility_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_utility_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_utility_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_utility_pressed")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_utility_disabled")
+text = "Discard"
+
+[node name="FinishButton" type="Button" parent="SafeAreaLayout/ContentVBox/TacticalActionsRow"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_utility_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_utility_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_utility_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_utility_pressed")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_utility_disabled")
+text = "Finish"
+
+[node name="FinishConfirmModal" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+
+[node name="Backdrop" type="ColorRect" parent="FinishConfirmModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.0705882, 0.0705882, 0.0705882, 0.9)
+
+[node name="SafeAreaLayout" type="MarginContainer" parent="FinishConfirmModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 48
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 48
+script = ExtResource("3_safe_area")
+base_margin_left = 32
+base_margin_top = 48
+base_margin_right = 32
+base_margin_bottom = 48
+
+[node name="CenterContainer" type="CenterContainer" parent="FinishConfirmModal/SafeAreaLayout"]
+layout_mode = 2
+
+[node name="CardPanel" type="PanelContainer" parent="FinishConfirmModal/SafeAreaLayout/CenterContainer"]
+custom_minimum_size = Vector2(580, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal_card")
+
+[node name="CardVBox" type="VBoxContainer" parent="FinishConfirmModal/SafeAreaLayout/CenterContainer/CardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="TitleLabel" type="Label" parent="FinishConfirmModal/SafeAreaLayout/CenterContainer/CardPanel/CardVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 44
+text = "FINISH RUN?"
+horizontal_alignment = 1
+
+[node name="Divider" type="HSeparator" parent="FinishConfirmModal/SafeAreaLayout/CenterContainer/CardPanel/CardVBox"]
+layout_mode = 2
+
+[node name="MessageLabel" type="Label" parent="FinishConfirmModal/SafeAreaLayout/CenterContainer/CardPanel/CardVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 24
+text = "Your current score will be finalized and this run cannot be resumed."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ButtonRow" type="HBoxContainer" parent="FinishConfirmModal/SafeAreaLayout/CenterContainer/CardPanel/CardVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="KeepPlayingButton" type="Button" parent="FinishConfirmModal/SafeAreaLayout/CenterContainer/CardPanel/CardVBox/ButtonRow"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 26
+text = "Keep Playing"
+
+[node name="ConfirmFinishButton" type="Button" parent="FinishConfirmModal/SafeAreaLayout/CenterContainer/CardPanel/CardVBox/ButtonRow"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("StyleBoxFlat_confirm_finish_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_confirm_finish_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_confirm_finish_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_confirm_finish_pressed")
+text = "Finish Run"
