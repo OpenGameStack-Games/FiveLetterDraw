@@ -1,6 +1,6 @@
 # Five Letter Draw
 
-An open-source 1930s-styled Godot 4.7.2 word game where you draw from a 100-tile bag to craft high-scoring 5-letter words. Built as an **OpenGameStack (OGS)** project and v2.0 remake of *Five Letter Word Game* (`com.AudrainEntertainment.FiveLetter`), featuring Daily Bag and Free Play modes, strict static typing, and automated CI/CD pipelines.
+An open-source 1930s-styled Godot 4.7.2 word game where you draw from a 100-tile bag to craft high-scoring 5-letter words. Built as an **OpenGameStack (OGS)** project and v3.0 remake of *Five Letter Word Game* (`com.AudrainEntertainment.FiveLetter`), featuring Daily Bag and Free Play modes, strict static typing, and automated CI/CD pipelines.
 
 ## Getting Started
 1. Clone this repository (`https://github.com/OpenGameStack-Games/FiveLetterDraw`).

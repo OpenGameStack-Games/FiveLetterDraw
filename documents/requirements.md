@@ -8,9 +8,9 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
 
 - **REQ-1.1 - Title & Summary:** **Five Letter Draw** is an open-source 1930s-styled Godot `4.7.2-stable` mobile and web word game where players draw from a finite 100-tile bag onto a 12-tile rack to craft high-scoring 5-letter English words.
 - **REQ-1.2 - Repository & OGS Alignment:** Hosted at `https://github.com/OpenGameStack-Games/FiveLetterDraw` and aligned with sibling OpenGameStack (OGS) titles (`OpenGameStack-Games/LetterLogic` and `OpenGameStack-Games/Sudoku`) in visual aesthetic, architecture, responsive portrait scaling, and CI/CD automation.
-- **REQ-1.3 - Legacy Google Play Package ID Invariant:** Five Letter Draw ships as an in-place **v2.0** Godot remake and upgrade to the legacy Unity Android release *Five Letter Word Game* (`com.AudrainEntertainment.FiveLetter`, 1K+ downloads on Google Play).
+- **REQ-1.3 - Legacy Google Play Package ID Invariant:** Five Letter Draw ships as an in-place **v3.0** Godot remake and upgrade to the legacy Unity Android release *Five Letter Word Game* (`com.AudrainEntertainment.FiveLetter`, currently at `2.1.1` with 1K+ downloads on Google Play).
   - The Android `package/unique_name` in `game/export_presets.cfg` (and any Google Play deployment workflows) **MUST preserve the exact mixed-case string `com.AudrainEntertainment.FiveLetter`**.
-  - Semantic versioning begins at `2.0.0` (`config/version="2.0.0"` in `game/project.godot` and `version/name="2.0.0"` in `game/export_presets.cfg`), with `version/code=200` as an initial placeholder to be verified against the highest published Unity `versionCode` in Google Play Console before cutting the first production release.
+  - Semantic versioning begins at `3.0.0` (`config/version="3.0.0"` in `game/project.godot` and `version/name="3.0.0"` in `game/export_presets.cfg`), with `version/code=300` as an initial placeholder to be verified against the highest published Unity `versionCode` in Google Play Console before cutting the first production release.
 
 ---
 

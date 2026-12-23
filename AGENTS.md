@@ -10,7 +10,7 @@ Welcome to the **Five Letter Draw** repository, built on the **OpenGameStack (OG
 - **Primary Language:** GDScript 2.0 (strict static typing required) and Python 3 (tooling, MCP client, and CI validation scripts).
 - **Renderer:** `gl_compatibility` (OpenGL ES 3.0 / WebGL 2.0) for cross-platform parity across Android mobile devices and Web/HTML5 browsers.
 - **Target Platforms:**
-  - **Android:** Portrait orientation (`720x1280` logical viewport), exported as an Android App Bundle (`.aab`) using exact legacy package ID `com.AudrainEntertainment.FiveLetter` (mixed-case preserved for in-place Google Play v2.0 upgrade) with 16 KiB native page alignment, ProGuard mappings, and native debug symbols.
+  - **Android:** Portrait orientation (`720x1280` logical viewport), exported as an Android App Bundle (`.aab`) using exact legacy package ID `com.AudrainEntertainment.FiveLetter` (mixed-case preserved for in-place Google Play v3.0 upgrade over legacy v2.1.1) with 16 KiB native page alignment, ProGuard mappings, and native debug symbols.
   - **Web (HTML5/WASM):** Exported to `game/export/web/index.html` and deployed to GitHub Releases and Itch.io via Butler.
 - **Runtime AI Inspection Bridge:** [`McpInteractionServer`](game/autoloads/mcp_interaction_server.gd) runs as an AutoLoad in debug builds on `127.0.0.1:9090` (configurable via `GODOT_MCP_PORT`), paired with the zero-dependency [`mcp_client.py`](mcp_client.py) CLI.
 
