@@ -131,3 +131,15 @@ This document outlines the strict manual testing procedures required before any 
   1. **Desktop:** Verify the formatted text is copied to the OS clipboard, contains zero spelled 5-letter words, shows ` ★ FULL BAG CLEAR!` on 20/20 clears, and displays the expected `Play now:` link.
   2. **Web (HTML5):** On browsers supporting `navigator.share`, verify the native Web Share sheet opens with the spoiler-free summary; on desktop browsers without `navigator.share` or if dismissed, verify clean fallback to clipboard copy.
   3. **Android:** When `SharePlugin` is absent, verify graceful fallback to clipboard copy without errors; when installed, verify the native Android share sheet opens with the spoiler-free summary.
+
+## Test 3.2: LetterTile, WordStage & TileRack Widgets Verification
+- **Step 1:** Run the headless Godot import pass and automated unit test suite:
+  `godot --headless --editor --quit --path game`
+  `godot --headless --path game -s res://tests/test_runner.gd`
+- **Expected:** Test runner exits with code `0` and reports `0 Failed`, with all 5 `test_tile_widgets.gd` test cases passing (`[OK]`), verifying `LetterTile` point resolution and all 7 `VisualState` styles, empty-slot non-collapsing behavior, `WordStage` 5-slot `2x` badge rotation and tween safety, `TileRack` `3x4` (`columns = 4`) tactical mode transitions, bundled `FontVariation` fallbacks + glyph coverage (`A..Z`, `0..9`, `x`, `×`), and `GameSession` payload compatibility.
+- **Step 2 (Visual Layout & Non-Collapsing Verification at `720x1280`):** Inspect `WordStage` and `TileRack` in a portrait `720x1280` viewport with representative tiles (`Q=10`, `Z=10`, `W=4`, `M=3`, `A=1`) and empty slots (`""`):
+  1. Verify crisp `2px` white / `8px` radius tile borders, centered bold uppercase glyphs, open `0` counters in two-digit `10` corner labels, and zero overlap or crowding between letter glyphs (including `Q` and `W`) and bottom-right corner point values.
+  2. Clear tiles in both `WordStage` (such as middle slot `2`) and `TileRack` (such as slots `2` and `6`): verify empty slots remain visible in recessed `#0e0e10` fill, disable pointer interaction, and hold exact row/column coordinates without collapsing or shifting neighboring tiles.
+  3. Rotate `active_2x_slot` across all 5 `WordStage` positions (`0..4`) on both occupied and empty slots: verify the gold `2x` pill (`#d4a017`) remains centered directly over the active slot and the active slot displays its `3px` gold `BONUS_2X` outline even when empty.
+  4. Trigger `play_valid_pop()` and `play_invalid_shake()` on `WordStage`: verify green `VALID_FLASH` / red `INVALID_FLASH` highlights and centered scale pulse / local horizontal shake complete cleanly without shifting `WordStage` or `TileRack` bounds, restoring `BONUS_2X` on the active slot afterward.
+  5. Switch `TileRack` across `"normal"`, `"swap"`, and `"discard"` tactical modes: verify occupied tiles highlight with orange `SWAP_TARGET` (`#f57c00`) or red `DISCARD_TARGET` (`#b53b3b`) borders while empty slots remain in recessed `EMPTY` state.
