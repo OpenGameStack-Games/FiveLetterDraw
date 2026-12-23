@@ -81,3 +81,19 @@ This document outlines the strict manual testing procedures required before any 
   2. Completing today's Daily Bag locks the Daily Bag mode with a live `HH:MM:SS` countdown to `00:00:00 UTC`, and opening the completed Daily Bag summary review does not increment Daily Bag `games_played` or `total_score`.
   3. Advancing the system clock past `00:00:00 UTC` while an uncompleted `"IN_PROGRESS"` Daily Bag save exists from the prior UTC date cleanly discards the stale save and starts the new UTC day's bag, while keeping prior completed records in `user://daily_records.json`.
   4. Playing both Daily Bag and Free Play, restarting the app, and opening the Statistics screen confirms segregated totals per tab with whole-integer formatting (zero `.0` decimals).
+
+## Test 2.1: 1930s Theme, Mascot Adaptive Icons & Layout Helpers Verification
+- **Step 1:** Run the Python asset/LFS validator tests and headless Godot editor import + unit test suite:
+  `python -m unittest discover -s scripts -p "test_*.py" -v`
+  `godot --headless --editor --quit --path game`
+  `godot --headless --path game -s res://tests/test_runner.gd`
+- **Expected:** Python tests (`test_gitattributes.py`) and Godot tests (`test_platform_config.gd` and `test_theme_and_helpers.gd`) pass with `0 Failed`, verifying:
+  - `ThemeConstants` monochrome palette (`#121212`, `#0e0e10`, `#1c1c1e`, `#2c2c30`, `#141416`, `#ffffff`, `#b3b3b3`), reserved gameplay accents (`#d4a017`, `#538d4e`, `#b53b3b`, `#f57c00`), and border/corner metrics.
+  - `game/resources/theme_1930s.tres` assignment in `game/project.godot` (`gui/theme/custom`), explicit `base_font = DejaVuSans.ttf` + bundled fallbacks (`NotoSansSymbols-Regular.ttf`, `DejaVuSans.ttf`) with zero `SystemFont` references, all 12 required Unicode symbols (`☰`, `✕`, `▸`, `▾`, `★`, `↺`, `↻`, `⌫`, `▶`, `→`, `<`, `|`) supported via `has_char()`, and `StyleBoxFlat` / `StyleBoxLine` definitions for `Button`, `Panel`, `PanelContainer`, and `HSeparator`.
+  - `SafeAreaLayout` base margin preservation, zero-inset/headless behavior, desktop `window_origin` translation, and physical-to-logical cutout scaling math.
+  - `RulesTextScaler` `scroll_active == false` enforcement and `[min_font_size, max_font_size]` font-size clamping.
+  - `icon.png` (`512x512` monochrome), `icon_foreground.png` (`432x432` transparent monochrome inside Android's inner 66% safe mask zone), `icon_background.png` (`432x432` solid `#121212`), and `AudrainEntertainment.png` (`1024x1024`) committed as valid PNG binaries (`filter: unset`, zero LFS pointers).
+- **Step 2 (Boot Splash & Android Adaptive Launcher Verification):** Launch the app on desktop/mobile and inspect the Android adaptive launcher icon across circular, squircle, and rounded-square device masks.
+- **Expected:** The `#121212` boot splash displays the monochrome 1930s `"F"` tile mascot cleanly without distortion or clipping, and the Android adaptive launcher icon keeps the entire mascot centered cleanly inside all mask shapes over the `#121212` background.
+- **Step 3 (Once UI Screens Are Wired):** Open `MainMenu`, `GameplayScreen`, and `HowToPlayModal` across Windows, Android (notched/cutout portrait devices), and Web/HTML5 builds.
+- **Expected:** All buttons, panels, and separators render with `theme_1930s.tres` monochrome styling and crisp Unicode glyphs (zero missing-glyph boxes), `SafeAreaLayout` prevents overlap with display cutouts and gesture bars, and `RulesTextScaler` fits all rules text inside `HowToPlayModal` without scrolling or clipping.
