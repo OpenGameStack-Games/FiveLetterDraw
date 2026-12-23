@@ -66,3 +66,18 @@ This document outlines the strict manual testing procedures required before any 
   1. Switching focus away from the app or backgrounding it pauses the active timer and flushes mid-run progress; returning focus resumes counting only if no manual Pause modal is open (if manually paused, the timer remains paused until the player taps Resume).
   2. Runs exceeding 60 minutes display `HH:MM:SS` cleanly without truncation.
   3. Making moves in both Daily Bag and Free Play, force-closing the app, and relaunching preserves each mode's exact rack, staged tiles, score, word history, `2x` slot, swaps, discards, bag RNG state, and elapsed seconds inside `user://saves/` with no leftover `.tmp` files.
+
+## Test 1.5: UTC DailyManager & Segregated StatsManager Verification
+- **Step 1:** Run the headless Godot import pass and automated test suite:
+  `godot --headless --editor --quit --path game`
+  `godot --headless --path game -s res://tests/test_runner.gd`
+- **Expected:** Test runner exits with code `0` and reports `0 Failed`, with all 9 `test_daily_manager.gd` cases and all 6 `test_stats_manager.gd` cases passing (`[OK]`), verifying:
+  - `DailyManager` (`DailyManagerAutoLoad`) and `StatsManager` (`StatsManagerAutoLoad`) autoload registration in `game/project.godot`.
+  - UTC `YYYY-MM-DD` validation (including leap years), deterministic positive 64-bit seeding via `get_date_seed()`, identical `LetterBag` 100-tile sequences for matching UTC dates, and `HH:MM:SS` countdown bounds (`1..86400`).
+  - Atomic `user://daily_records.json` persistence with zero leftover `.tmp` files, immutable completion records per UTC date, normalization of both nested `GameSession.build_run_summary()` `best_word` dictionaries and flat `best_word` / `best_word_score` records, strict `int(...)` coercion on float JSON reloads, and `purge_stale_daily_save()` clearing prior-UTC-date `"IN_PROGRESS"` Daily Bag saves while keeping current-day and `"COMPLETED"` saves.
+  - Segregated `"daily"` and `"free_play"` buckets in `user://stats.json` with rounded whole-integer `average_score` (`0` when `games_played == 0`), persistent `recorded_daily_dates` duplicate-recording guard across restarts, strict `int(...)` coercion (no `.0` decimals), and corruption recovery.
+- **Step 2 (Once Menu, Gameplay & Statistics UI Are Wired):** Verify manually that:
+  1. Starting today's Daily Bag on two separate devices or fresh installs produces the exact same initial 100-tile bag sequence and rack.
+  2. Completing today's Daily Bag locks the Daily Bag mode with a live `HH:MM:SS` countdown to `00:00:00 UTC`, and opening the completed Daily Bag summary review does not increment Daily Bag `games_played` or `total_score`.
+  3. Advancing the system clock past `00:00:00 UTC` while an uncompleted `"IN_PROGRESS"` Daily Bag save exists from the prior UTC date cleanly discards the stale save and starts the new UTC day's bag, while keeping prior completed records in `user://daily_records.json`.
+  4. Playing both Daily Bag and Free Play, restarting the app, and opening the Statistics screen confirms segregated totals per tab with whole-integer formatting (zero `.0` decimals).
