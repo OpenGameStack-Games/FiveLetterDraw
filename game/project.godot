@@ -26,6 +26,8 @@ WordBank="*res://autoloads/word_bank.gd"
 GameManager="*res://autoloads/game_manager.gd"
 TimeManager="*res://autoloads/time_manager.gd"
 SaveManager="*res://autoloads/save_manager.gd"
+DailyManager="*res://autoloads/daily_manager.gd"
+StatsManager="*res://autoloads/stats_manager.gd"
 
 [display]
 
