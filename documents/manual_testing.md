@@ -39,8 +39,8 @@ This document outlines the strict manual testing procedures required before any 
 - **Step 1:** Run the headless Godot import pass and automated test suite:
   `godot --headless --editor --quit --path game`
   `godot --headless --path game -s res://tests/test_runner.gd`
-- **Expected:** Test runner exits with code `0` and reports `0 Failed`, with all 13 `test_game_session.gd` test cases passing (`[OK]`), verifying:
-  - `GameManager` autoload registration in `game/project.godot` and dynamic `/root/WordBank` resolution.
+- **Expected:** Test runner exits with code `0` and reports `0 Failed` with zero `SCRIPT ERROR` lines in output, and all 14 `test_game_session.gd` test cases pass (`[OK]`), verifying:
+  - `GameManager` autoload registration in `game/project.godot` and dynamic 3-step `WordBank` resolution (including unparented root `Window` sibling lookup in headless tests, explicit `set_word_bank()` overrides, and sub-`Window` isolation).
   - Initial 12-tile rack, 5 empty Word Stage slots, `active_2x_slot == 0`, `swaps_remaining == 3`, `discards_used == 0`, and `status == "IN_PROGRESS"`.
   - Origin-preserving `stage_rack_tile()`, `unstage_slot()`, `backspace_stage()`, and `clear_stage()`.
   - `+10` base bonus plus rotating `2x` slot scoring across all 5 slots (`0 -> 1 -> 2 -> 3 -> 4 -> 0`) and wrap.

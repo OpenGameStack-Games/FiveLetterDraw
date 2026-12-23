@@ -33,6 +33,16 @@ class AcceptAllWordBank extends Node:
 		return word.strip_edges().length() == 5
 
 
+class TrackingWordBank extends Node:
+	var queried_words: Array[String] = []
+	var accept_all: bool = false
+
+	func is_valid_word(word: String) -> bool:
+		var normalized: String = word.strip_edges().to_upper()
+		queried_words.append(normalized)
+		return accept_all or normalized == "APPLE"
+
+
 var _accept_all_bank: AcceptAllWordBank = null
 var _real_word_bank: WordBankAutoLoad = null
 var _game_manager: GameManagerAutoLoad = null
@@ -699,9 +709,11 @@ func test_game_manager_autoload_lifecycle_signals_and_root_wordbank_lookup() -> 
 	for idx: int in range(5):
 		restored_session.stage_rack_tile(idx)
 	var entry: Dictionary = restored_session.submit_word()
-	assert_eq(entry["word"] as String, "APPLE", "Dynamic /root/WordBank lookup must validate APPLE.")
+	assert_false(entry.is_empty(), "Dynamic /root/WordBank lookup must return a non-empty entry for APPLE.")
+	assert_true(entry.has("word"), "Submitted entry must contain 'word' key.")
+	assert_eq(entry.get("word", "") as String, "APPLE", "Dynamic /root/WordBank lookup must validate APPLE.")
 	assert_eq(submitted.size(), 1, "word_submitted should forward from active session.")
-	assert_eq(int(submitted[0]["score"]), 20, "Forwarded APPLE score must be 20.")
+	assert_eq(int(submitted[0].get("score", 0)), 20, "Forwarded APPLE score must be 20.")
 
 	var serialized: Dictionary = _game_manager.serialize_active_session()
 	assert_eq(int(serialized["score"]), 20, "serialize_active_session() must match active score.")
@@ -715,6 +727,112 @@ func test_game_manager_autoload_lifecycle_signals_and_root_wordbank_lookup() -> 
 	assert_eq(state_changes[0], old_changes + 1, "clear_session() must emit state_changed.")
 	restored_session.set_elapsed_seconds(10)
 	assert_eq(state_changes[0], old_changes + 1, "Cleared session must remain detached.")
+
+
+func test_game_manager_sibling_wordbank_start_restore_override_and_subwindow_guard() -> void:
+	var sibling_bank: TrackingWordBank = TrackingWordBank.new()
+	sibling_bank.name = "WordBank"
+	sibling_bank.accept_all = true
+	test_root_window.add_child(sibling_bank)
+	test_root_window.add_child(_game_manager)
+	_game_manager._ready()
+
+	# start_daily_run() resolves sibling WordBank without set_word_bank().
+	var daily_session: GameSession = _game_manager.start_daily_run(333444, "2026-12-23")
+	var daily_entry: Dictionary = _submit_first_five_tiles(daily_session)
+	assert_false(daily_entry.is_empty(), "start_daily_run() must resolve sibling WordBank.")
+	assert_eq(sibling_bank.queried_words.size(), 1, "Sibling WordBank must validate start_daily_run() submission.")
+
+	# start_free_play_run() resolves sibling WordBank without set_word_bank().
+	var free_session: GameSession = _game_manager.start_free_play_run(555666)
+	var free_entry: Dictionary = _submit_first_five_tiles(free_session)
+	assert_false(free_entry.is_empty(), "start_free_play_run() must resolve sibling WordBank.")
+	assert_eq(sibling_bank.queried_words.size(), 2, "Sibling WordBank must validate start_free_play_run() submission.")
+
+	# Explicit set_word_bank() override takes precedence over sibling WordBank on active and new sessions.
+	var override_bank: TrackingWordBank = TrackingWordBank.new()
+	override_bank.accept_all = false
+	_game_manager.set_word_bank(override_bank)
+
+	var rejected: Array[String] = []
+	_game_manager.submission_rejected.connect(func(reason: String) -> void: rejected.append(reason))
+
+	var overridden_active_entry: Dictionary = _submit_first_five_tiles(free_session)
+	assert_true(overridden_active_entry.is_empty(), "Override WordBank must take precedence on active session.")
+	assert_eq(override_bank.queried_words.size(), 1, "Override WordBank must receive active session validation call.")
+	assert_eq(sibling_bank.queried_words.size(), 2, "Sibling WordBank must not be queried while overridden.")
+	assert_eq(rejected.size(), 1, "Rejected submission should emit submission_rejected.")
+	assert_eq(rejected[0], GameSessionScript.REJECT_REASON_INVALID_WORD, "Override rejection reason must be invalid_word.")
+
+	var apple_state: Dictionary = {
+		"schema_version": 1,
+		"mode": "free_play",
+		"utc_date": "",
+		"rng_seed": "202",
+		"rng_state": "202",
+		"bag_tiles": ["E", "A", "I", "O", "U"],
+		"rack_tiles": ["A", "P", "P", "L", "E", "Q", "X", "Z", "J", "K", "T", "R"],
+		"staged_tiles": [
+			{"letter": "", "origin_rack_index": -1},
+			{"letter": "", "origin_rack_index": -1},
+			{"letter": "", "origin_rack_index": -1},
+			{"letter": "", "origin_rack_index": -1},
+			{"letter": "", "origin_rack_index": -1},
+		],
+		"score": 0,
+		"word_history": [],
+		"active_2x_slot": 0,
+		"swaps_remaining": 3,
+		"discards_used": 0,
+		"elapsed_seconds": 0,
+		"status": "IN_PROGRESS",
+		"full_bag_cleared": false,
+	}
+	assert_true(_game_manager.restore_session(apple_state), "restore_session() must succeed with override active.")
+	var overridden_restored: GameSession = _game_manager.get_active_session()
+	var override_apple: Dictionary = _submit_first_five_tiles(overridden_restored)
+	assert_false(override_apple.is_empty(), "Override WordBank should accept APPLE on restored session.")
+	assert_eq(override_bank.queried_words.size(), 2, "Override WordBank must validate restored session submission.")
+	assert_eq(sibling_bank.queried_words.size(), 2, "Sibling WordBank must remain bypassed while overridden.")
+
+	# Clearing override reverts active session back to sibling WordBank dynamically.
+	_game_manager.set_word_bank(null)
+	var reverted_entry: Dictionary = _submit_first_five_tiles(overridden_restored)
+	assert_false(reverted_entry.is_empty(), "Clearing override must fall back to sibling WordBank.")
+	assert_eq(sibling_bank.queried_words.size(), 3, "Sibling WordBank must receive validation after clearing override.")
+	assert_eq(override_bank.queried_words.size(), 2, "Cleared override must no longer receive validation calls.")
+
+	# Sibling lookup must not leak across a parented sub-Window.
+	var sub_window: Window = Window.new()
+	var sub_bank: TrackingWordBank = TrackingWordBank.new()
+	sub_bank.name = "WordBank"
+	sub_bank.accept_all = true
+	var sub_gm: GameManagerAutoLoad = GameManagerScript.new() as GameManagerAutoLoad
+	sub_window.add_child(sub_bank)
+	sub_window.add_child(sub_gm)
+	test_root_window.add_child(sub_window)
+	assert_null(sub_gm._lookup_autoload("WordBank", "is_valid_word"), "Parented sub-Window must not match sibling WordBank.")
+	test_root_window.remove_child(sibling_bank)
+	sibling_bank.free()
+	sub_window.remove_child(sub_gm)
+	sub_gm.free()
+	sub_window.remove_child(sub_bank)
+	sub_bank.free()
+	test_root_window.remove_child(sub_window)
+	sub_window.free()
+	override_bank.free()
+
+
+func _submit_first_five_tiles(session: GameSession) -> Dictionary:
+	var staged: int = 0
+	for rack_idx: int in range(12):
+		if not session.get_rack_tile(rack_idx).is_empty():
+			session.stage_rack_tile(rack_idx)
+			staged += 1
+			if staged == 5:
+				break
+	assert_eq(staged, 5, "Expected at least 5 available rack tiles to stage a word.")
+	return session.submit_word()
 
 
 func _play_next_five_rack_tiles(session: GameSession) -> int:
