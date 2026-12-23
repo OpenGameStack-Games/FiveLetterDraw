@@ -1,0 +1,119 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://resources/theme_1930s.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/main_menu.gd" id="2_script"]
+[ext_resource type="Script" path="res://scripts/safe_area_layout.gd" id="3_safe_area"]
+[ext_resource type="Texture2D" path="res://assets/icons/icon.png" id="4_mascot"]
+[ext_resource type="FontFile" path="res://assets/fonts/DejaVuSans.ttf" id="5_dejavu"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansSymbols-Regular.ttf" id="6_symbols"]
+
+[sub_resource type="FontVariation" id="FontVariation_title_bold"]
+base_font = ExtResource("5_dejavu")
+fallbacks = Array[Font]([ExtResource("6_symbols"), ExtResource("5_dejavu")])
+variation_embolden = 0.45
+
+[node name="MainMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+
+[node name="SafeAreaLayout" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 48
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 48
+script = ExtResource("3_safe_area")
+base_margin_left = 32
+base_margin_top = 48
+base_margin_right = 32
+base_margin_bottom = 48
+
+[node name="ContentVBox" type="VBoxContainer" parent="SafeAreaLayout"]
+layout_mode = 2
+theme_override_constants/separation = 22
+alignment = 1
+
+[node name="MascotRect" type="TextureRect" parent="SafeAreaLayout/ContentVBox"]
+custom_minimum_size = Vector2(0, 260)
+layout_mode = 2
+size_flags_horizontal = 3
+texture = ExtResource("4_mascot")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="SafeAreaLayout/ContentVBox/TitleBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_title_bold")
+theme_override_font_sizes/font_size = 64
+text = "FIVE LETTER DRAW"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="SubtitleLabel" type="Label" parent="SafeAreaLayout/ContentVBox/TitleBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 30
+text = "100 Tiles. Five Letters."
+horizontal_alignment = 1
+
+[node name="DailyButton" type="Button" parent="SafeAreaLayout/ContentVBox"]
+custom_minimum_size = Vector2(0, 112)
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "Daily Bag"
+
+[node name="FreePlayButton" type="Button" parent="SafeAreaLayout/ContentVBox"]
+custom_minimum_size = Vector2(0, 112)
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "Free Play"
+
+[node name="MenuSeparator" type="HSeparator" parent="SafeAreaLayout/ContentVBox"]
+layout_mode = 2
+
+[node name="StatsButton" type="Button" parent="SafeAreaLayout/ContentVBox"]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Statistics"
+
+[node name="HowToPlayButton" type="Button" parent="SafeAreaLayout/ContentVBox"]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "How to Play"
+
+[node name="CreditsButton" type="Button" parent="SafeAreaLayout/ContentVBox"]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Credits"
+
+[node name="CountdownTimer" type="Timer" parent="."]
+wait_time = 1.0
+one_shot = false
