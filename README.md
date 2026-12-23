@@ -83,7 +83,8 @@ To ensure your new binary assets are tracked correctly:
 2. The provided `.gitattributes` file will automatically handle LFS tracking for standard game asset extensions while preserving starter asset exemptions.
 
 
-## License
+## License & Acknowledgments
 This project uses a split license:
 - **Source Code:** Licensed under the [GNU General Public License v3.0 (GPLv3)](LICENSE).
 - **Game Assets:** Unless otherwise specified, art, audio, and models in `game/assets/` are licensed under [Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)](LICENSE-ASSETS).
+- **Word List:** The curated 5-letter dictionary in `game/assets/words/words.txt` is derived from the public-domain **ENABLE1** (Enhanced North American Benchmark Lexicon) word list compiled by Alan Beale and Mendel Cooper.

@@ -39,10 +39,11 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
     5. The rack automatically draws replacement tiles from the remaining bag up to 12 total active tiles (or draws all remaining bag tiles if fewer than needed remain).
   - If fewer than 5 letters are staged or the 5-letter sequence is not in `WordBank`, submission is rejected non-destructively with visual shake/highlight feedback and a brief toast message (`"Need 5 letters"` or `"Not in word list"`), leaving staged tiles intact for editing.
 - **REQ-2.5 - Broad 5-Letter English Dictionary (Repeating Letters & Inflections Allowed):**
-  - Stored at `res://assets/words/words.txt` and loaded at startup by `WordBank` (`game/autoloads/word_bank.gd`).
-  - Unlike `LetterLogic` (which restricts words to non-repeating isograms and strips inflections), **Five Letter Draw includes as many valid 5-letter English words as possible**, including repeating letters (`APPLE`, `SLEEP`, `PIZZA`, `EERIE`), standard plurals (`TREES`, `WORDS`), and verb/adjective inflections (`BAKED`, `OLDER`, `PLAYS`), filtering out only profanity/slurs and non-word abbreviations/acronyms.
+  - Curated `8,555`-word lexicon (`>= 8,000` baseline) derived from the public-domain ENABLE1 word list, stored at `res://assets/words/words.txt` (sorted unique uppercase `^[A-Z]{5}$` entries containing at least one vowel `A, E, I, O, U, Y`, UTF-8 without BOM, LF line endings) and loaded at startup by `WordBank` (`WordBankAutoLoad` in `game/autoloads/word_bank.gd`).
+  - Exposes `load_words(path: String = DEFAULT_WORDS_PATH) -> bool`, `is_valid_word(word: String) -> bool` (trims whitespace, uppercases, and performs `O(1)` lookup), and `word_count() -> int`.
+  - Unlike `LetterLogic` (which restricts words to non-repeating isograms and strips inflections), **Five Letter Draw includes as many valid 5-letter English words as possible**, including repeating letters (`APPLE`, `SLEEP`, `PIZZA`, `EERIE`), standard plurals (`TREES`, `WORDS`), and verb/adjective inflections (`BAKED`, `OLDER`, `PLAYS`), filtering out only profanity/slurs, Roman numerals, vowel-less entries, and non-word abbreviations/acronyms.
   - Every valid 5-letter word in the dictionary is playable, and the same valid word may be formed multiple times in a single run if the player holds the tiles to spell it again.
-  - `WordBank.load_words()` must fail loudly (`push_error(...)` and return `false`) if the dictionary asset is missing or empty.
+  - `WordBank.load_words()` clears any previously loaded entries and must fail loudly (`push_error(...)` and return `false`) if the dictionary asset is missing, unreadable, or contains zero valid entries.
 
 ### 2.2 Rotating `2x` Bonus & Scoring System
 - **REQ-2.6 - Rotating `2x Letter` Slot:**
@@ -212,5 +213,5 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
 
 ## 7. Asset Management and Git Storage
 
-- **Template & Core Runtime Assets in Git:** Starter fonts (`game/assets/fonts/DejaVuSans.ttf`, `game/assets/fonts/NotoSansSymbols-Regular.ttf`), core icons (`game/assets/icons/`), and the plain-text word dictionary (`game/assets/words/words.txt`) are tracked directly in standard Git history so clones and headless CI runs work without LFS pointer failures.
+- **Template & Core Runtime Assets in Git:** Starter fonts (`game/assets/fonts/DejaVuSans.ttf`, `game/assets/fonts/NotoSansSymbols-Regular.ttf`), core icons (`game/assets/icons/`), and the plain-text word dictionary (`game/assets/words/words.txt`, enforced to LF line endings via `.gitattributes` rule `game/assets/words/*.txt text eol=lf`) are tracked directly in standard Git history so clones and headless CI runs work without LFS pointer failures.
 - **Large Binary Media via Git LFS:** Large user-added binary media (audio, high-res source archives, video, 3D assets) use Git LFS per `.gitattributes` (`git lfs install`).
