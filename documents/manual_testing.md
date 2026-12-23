@@ -28,3 +28,9 @@ This document outlines the strict manual testing procedures required before any 
   `godot --headless --editor --quit --path game`
   `godot --headless --path game -s res://tests/test_runner.gd`
 - **Expected:** Test runner exits with code `0` and reports `0 Failed`, with all `test_word_bank.gd` cases passing and startup logs confirming `WordBank: Loaded 8555 valid 5-letter words from 'res://assets/words/words.txt'.`.
+
+## Test 1.2: LetterBag Distribution & Seeded Draw Verification
+- **Step 1:** Run the headless Godot import pass and automated test suite:
+  `godot --headless --editor --quit --path game`
+  `godot --headless --path game -s res://tests/test_runner.gd`
+- **Expected:** Test runner exits with code `0` and reports `0 Failed`, with all `test_letter_bag.gd` test cases passing (`[OK]`), verifying the Option A 100-tile distribution (`189` total face points, zero blank tiles), `1..10` point values via `get_letter_points()`, identical draw sequences for matching 64-bit seeds, `swap_tile()` remaining count invariance, and `to_dict()` / `from_dict()` state and RNG restoration.
