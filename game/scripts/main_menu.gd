@@ -358,7 +358,7 @@ func _open_overlay_if_exists(scene_path: String, overlay_name: String) -> void:
 
 
 func _close_other_menu_modals(active_name: String) -> void:
-	for modal_name: String in ["HowToPlayModal", "CreditsModal"]:
+	for modal_name: String in ["HowToPlayModal", "CreditsModal", "StatisticsScreen"]:
 		if modal_name == active_name:
 			continue
 		var sibling: Node = get_node_or_null(modal_name)

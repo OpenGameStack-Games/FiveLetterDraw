@@ -1,0 +1,557 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://resources/theme_1930s.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/statistics_screen.gd" id="2_script"]
+[ext_resource type="Script" path="res://scripts/safe_area_layout.gd" id="3_safe_area"]
+[ext_resource type="FontFile" path="res://assets/fonts/DejaVuSans.ttf" id="4_dejavu"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansSymbols-Regular.ttf" id="5_symbols"]
+
+[sub_resource type="FontVariation" id="FontVariation_bold_45"]
+base_font = ExtResource("4_dejavu")
+fallbacks = Array[Font]([ExtResource("5_symbols"), ExtResource("4_dejavu")])
+variation_embolden = 0.45
+
+[sub_resource type="FontVariation" id="FontVariation_bold_40"]
+base_font = ExtResource("4_dejavu")
+fallbacks = Array[Font]([ExtResource("5_symbols"), ExtResource("4_dejavu")])
+variation_embolden = 0.4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_panel"]
+content_margin_left = 20.0
+content_margin_top = 24.0
+content_margin_right = 20.0
+content_margin_bottom = 24.0
+bg_color = Color(0.05490196, 0.05490196, 0.0627451, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_selected"]
+content_margin_left = 28.0
+content_margin_top = 14.0
+content_margin_right = 28.0
+content_margin_bottom = 14.0
+bg_color = Color(0.05490196, 0.05490196, 0.0627451, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+expand_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_unselected"]
+content_margin_left = 28.0
+content_margin_top = 14.0
+content_margin_right = 28.0
+content_margin_bottom = 14.0
+bg_color = Color(0.10980392, 0.10980392, 0.11764706, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tab_hovered"]
+content_margin_left = 28.0
+content_margin_top = 14.0
+content_margin_right = 28.0
+content_margin_bottom = 14.0
+bg_color = Color(0.17254902, 0.17254902, 0.1882353, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_metric_card"]
+content_margin_left = 14.0
+content_margin_top = 16.0
+content_margin_right = 14.0
+content_margin_bottom = 16.0
+bg_color = Color(0.10980392, 0.10980392, 0.11764706, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="StatisticsScreen" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.0705882, 0.0705882, 0.0705882, 1)
+
+[node name="SafeAreaLayout" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 36
+script = ExtResource("3_safe_area")
+base_margin_left = 24
+base_margin_top = 36
+base_margin_right = 24
+base_margin_bottom = 36
+
+[node name="ContentVBox" type="VBoxContainer" parent="SafeAreaLayout"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="HeaderRow" type="HBoxContainer" parent="SafeAreaLayout/ContentVBox"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="HeaderSpacer" type="Control" parent="SafeAreaLayout/ContentVBox/HeaderRow"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TitleLabel" type="Label" parent="SafeAreaLayout/ContentVBox/HeaderRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 48
+text = "STATISTICS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CloseButton" type="Button" parent="SafeAreaLayout/ContentVBox/HeaderRow"]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_40")
+theme_override_font_sizes/font_size = 30
+text = "✕"
+
+[node name="HeaderSeparator" type="HSeparator" parent="SafeAreaLayout/ContentVBox"]
+layout_mode = 2
+
+[node name="TopSpacer" type="Control" parent="SafeAreaLayout/ContentVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.35
+mouse_filter = 2
+
+[node name="ModeTabs" type="TabContainer" parent="SafeAreaLayout/ContentVBox"]
+layout_mode = 2
+theme_override_colors/font_selected_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hovered_color = Color(1, 1, 1, 1)
+theme_override_colors/font_unselected_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_constants/side_margin = 0
+theme_override_constants/tab_separation = 8
+theme_override_fonts/font = SubResource("FontVariation_bold_40")
+theme_override_font_sizes/font_size = 26
+theme_override_styles/panel = SubResource("StyleBoxFlat_tab_panel")
+theme_override_styles/tab_selected = SubResource("StyleBoxFlat_tab_selected")
+theme_override_styles/tab_unselected = SubResource("StyleBoxFlat_tab_unselected")
+theme_override_styles/tab_hovered = SubResource("StyleBoxFlat_tab_hovered")
+theme_override_styles/tab_focus = SubResource("StyleBoxFlat_tab_selected")
+current_tab = 0
+
+[node name="DailyBagTab" type="MarginContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs"]
+layout_mode = 2
+metadata/_tab_index = 0
+
+[node name="TabVBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="ModeSubtitleLabel" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 22
+text = "Shared UTC challenge (one run per day)"
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="ModeSeparator" type="HSeparator" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox"]
+layout_mode = 2
+
+[node name="MetricsGrid" type="GridContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 2
+
+[node name="GamesPlayedCard" type="PanelContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 168)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="GamesPlayedVBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/GamesPlayedCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="GamesPlayedCaption" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/GamesPlayedCard/GamesPlayedVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "GAMES PLAYED"
+horizontal_alignment = 1
+
+[node name="GamesPlayedValue" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/GamesPlayedCard/GamesPlayedVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 42
+text = "0"
+horizontal_alignment = 1
+
+[node name="BestScoreCard" type="PanelContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 168)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="BestScoreVBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/BestScoreCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BestScoreCaption" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/BestScoreCard/BestScoreVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "BEST SCORE"
+horizontal_alignment = 1
+
+[node name="BestScoreValue" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/BestScoreCard/BestScoreVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 42
+text = "0"
+horizontal_alignment = 1
+
+[node name="AverageScoreCard" type="PanelContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 168)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="AverageScoreVBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/AverageScoreCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="AverageScoreCaption" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/AverageScoreCard/AverageScoreVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "AVERAGE SCORE"
+horizontal_alignment = 1
+
+[node name="AverageScoreValue" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/AverageScoreCard/AverageScoreVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 42
+text = "0"
+horizontal_alignment = 1
+
+[node name="BestWordCard" type="PanelContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 168)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="BestWordVBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/BestWordCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BestWordCaption" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/BestWordCard/BestWordVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "BEST SINGLE WORD"
+horizontal_alignment = 1
+
+[node name="BestWordValue" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/BestWordCard/BestWordVBox"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_40")
+theme_override_font_sizes/font_size = 28
+text = "---"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="TotalWordsCard" type="PanelContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 168)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="TotalWordsVBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/TotalWordsCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="TotalWordsCaption" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/TotalWordsCard/TotalWordsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "TOTAL WORDS BUILT"
+horizontal_alignment = 1
+
+[node name="TotalWordsValue" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/TotalWordsCard/TotalWordsVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 42
+text = "0"
+horizontal_alignment = 1
+
+[node name="FullBagClearsCard" type="PanelContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 168)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="FullBagClearsVBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/FullBagClearsCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="FullBagClearsCaption" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/FullBagClearsCard/FullBagClearsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "FULL BAG CLEARS"
+horizontal_alignment = 1
+
+[node name="FullBagClearsValue" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/DailyBagTab/TabVBox/MetricsGrid/FullBagClearsCard/FullBagClearsVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 42
+text = "0"
+horizontal_alignment = 1
+
+[node name="FreePlayTab" type="MarginContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs"]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 1
+
+[node name="TabVBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="ModeSubtitleLabel" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 22
+text = "Unlimited runs with fresh random seeds"
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="ModeSeparator" type="HSeparator" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox"]
+layout_mode = 2
+
+[node name="MetricsGrid" type="GridContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 2
+
+[node name="GamesPlayedCard" type="PanelContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 168)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="GamesPlayedVBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/GamesPlayedCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="GamesPlayedCaption" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/GamesPlayedCard/GamesPlayedVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "GAMES PLAYED"
+horizontal_alignment = 1
+
+[node name="GamesPlayedValue" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/GamesPlayedCard/GamesPlayedVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 42
+text = "0"
+horizontal_alignment = 1
+
+[node name="BestScoreCard" type="PanelContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 168)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="BestScoreVBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/BestScoreCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BestScoreCaption" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/BestScoreCard/BestScoreVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "BEST SCORE"
+horizontal_alignment = 1
+
+[node name="BestScoreValue" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/BestScoreCard/BestScoreVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 42
+text = "0"
+horizontal_alignment = 1
+
+[node name="AverageScoreCard" type="PanelContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 168)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="AverageScoreVBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/AverageScoreCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="AverageScoreCaption" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/AverageScoreCard/AverageScoreVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "AVERAGE SCORE"
+horizontal_alignment = 1
+
+[node name="AverageScoreValue" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/AverageScoreCard/AverageScoreVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 42
+text = "0"
+horizontal_alignment = 1
+
+[node name="BestWordCard" type="PanelContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 168)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="BestWordVBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/BestWordCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BestWordCaption" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/BestWordCard/BestWordVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "BEST SINGLE WORD"
+horizontal_alignment = 1
+
+[node name="BestWordValue" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/BestWordCard/BestWordVBox"]
+custom_minimum_size = Vector2(0, 72)
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_40")
+theme_override_font_sizes/font_size = 28
+text = "---"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="TotalWordsCard" type="PanelContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 168)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="TotalWordsVBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/TotalWordsCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="TotalWordsCaption" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/TotalWordsCard/TotalWordsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "TOTAL WORDS BUILT"
+horizontal_alignment = 1
+
+[node name="TotalWordsValue" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/TotalWordsCard/TotalWordsVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 42
+text = "0"
+horizontal_alignment = 1
+
+[node name="FullBagClearsCard" type="PanelContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid"]
+custom_minimum_size = Vector2(0, 168)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_metric_card")
+
+[node name="FullBagClearsVBox" type="VBoxContainer" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/FullBagClearsCard"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="FullBagClearsCaption" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/FullBagClearsCard/FullBagClearsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+theme_override_font_sizes/font_size = 16
+text = "FULL BAG CLEARS"
+horizontal_alignment = 1
+
+[node name="FullBagClearsValue" type="Label" parent="SafeAreaLayout/ContentVBox/ModeTabs/FreePlayTab/TabVBox/MetricsGrid/FullBagClearsCard/FullBagClearsVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_bold_45")
+theme_override_font_sizes/font_size = 42
+text = "0"
+horizontal_alignment = 1
+
+[node name="BottomSpacer" type="Control" parent="SafeAreaLayout/ContentVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.65
+mouse_filter = 2
+
+[node name="BottomCloseButton" type="Button" parent="SafeAreaLayout/ContentVBox"]
+custom_minimum_size = Vector2(0, 76)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Close"

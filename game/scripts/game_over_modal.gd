@@ -38,6 +38,7 @@ var _game_manager: Node = null
 var _time_manager: Node = null
 var _daily_manager: Node = null
 var _share_manager: Node = null
+var _stats_manager: Node = null
 
 var _summary: Dictionary = {}
 var _mode: String = MODE_FREE_PLAY
@@ -87,12 +88,17 @@ func set_managers(
 	game_manager: Node,
 	time_manager: Node,
 	daily_manager: Node,
-	share_manager: Node
+	share_manager: Node,
+	stats_manager: Node = null
 ) -> void:
 	_game_manager = game_manager
 	_time_manager = time_manager
 	_daily_manager = daily_manager
 	_share_manager = share_manager
+	_stats_manager = stats_manager
+	var stats_screen: Node = get_node_or_null("StatisticsScreen")
+	if stats_screen != null and stats_screen.has_method("set_managers"):
+		stats_screen.call("set_managers", _stats_manager)
 
 
 ## Populates the modal from a GameSession summary or DailyManager record dictionary.
@@ -361,28 +367,31 @@ func _open_overlay_if_exists(scene_path: String, overlay_name: String) -> void:
 	if not ResourceLoader.exists(scene_path):
 		print_debug("GameOverModal: Overlay scene '%s' is not yet present; skipping open." % scene_path)
 		return
-	var existing: Node = get_node_or_null(overlay_name)
-	if existing != null:
-		move_child(existing, get_child_count() - 1)
-		if existing.has_method("open_modal"):
-			existing.call("open_modal")
-		elif existing is CanvasItem:
-			(existing as CanvasItem).visible = true
-		return
-	var packed: PackedScene = load(scene_path) as PackedScene
-	if packed == null:
-		push_error("GameOverModal: Failed to load overlay scene '%s'." % scene_path)
-		return
-	var instance: Node = packed.instantiate()
-	if instance == null:
-		push_error("GameOverModal: Failed to instantiate overlay scene '%s'." % scene_path)
-		return
-	instance.name = overlay_name
-	add_child(instance)
-	if instance.has_method("open_modal"):
-		instance.call("open_modal")
-	elif instance is CanvasItem:
-		(instance as CanvasItem).visible = true
+	var target: Node = get_node_or_null(overlay_name)
+	if target != null:
+		move_child(target, get_child_count() - 1)
+	else:
+		var packed: PackedScene = load(scene_path) as PackedScene
+		if packed == null:
+			push_error("GameOverModal: Failed to load overlay scene '%s'." % scene_path)
+			return
+		target = packed.instantiate()
+		if target == null:
+			push_error("GameOverModal: Failed to instantiate overlay scene '%s'." % scene_path)
+			return
+		target.name = overlay_name
+		add_child(target)
+
+	if overlay_name == "StatisticsScreen" and target.has_method("set_managers"):
+		target.call("set_managers", _stats_manager)
+
+	if target.has_method("open_modal"):
+		if overlay_name == "StatisticsScreen":
+			target.call("open_modal", _mode)
+		else:
+			target.call("open_modal")
+	elif target is CanvasItem:
+		(target as CanvasItem).visible = true
 
 
 func _transition_to_scene_if_exists(scene_path: String) -> void:
