@@ -557,6 +557,9 @@ func test_finish_confirm_modal_header_buttons_and_keyboard_shortcuts() -> void:
 	stats_btn.pressed.emit()
 	assert_eq(stats_emitted[0], 1, "StatsButton must emit statistics_requested.")
 	assert_gte(tm.pause_calls, 2, "StatsButton must pause TimeManager.")
+	var opened_stats: StatisticsScreen = screen.get_node_or_null("StatisticsScreen") as StatisticsScreen
+	if opened_stats != null and opened_stats.visible:
+		opened_stats.close_modal()
 
 	# PauseButton fallback toggles manual pause cleanly and blocks keyboard staging while paused.
 	pause_btn.pressed.emit()

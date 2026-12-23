@@ -172,6 +172,18 @@ This document outlines the strict manual testing procedures required before any 
 - **Step 5 (Completed Daily Bag Review Across Restart):** Return to `MainMenu` after completing today's Daily Bag, restart the app, note the current Daily Bag `Games Played` count in `Statistics`, and tap `Daily Bag - Completed\n[Next in: HH:MM:SS]`.
 - **Expected:** The app opens `GameplayScreen` directly in read-only `GameOverModal` review mode populated from `DailyManager.get_daily_record(utc_date)` with `TimeManager` frozen, board/action controls disabled, `Share Results` active, and zero duplicate increments to Daily Bag `Games Played` or `Total Score` in `Statistics`.
 
+## Test 3.5: Full-Screen Opaque Statistics Screen Verification
+- **Step 1 (Automated Suite):** Run the headless Godot import pass and automated test suite:
+  `godot --headless --editor --quit --path game`
+  `godot --headless --path game -s res://tests/test_runner.gd`
+- **Expected:** Test runner exits with code `0` and reports `0 Failed`, with all `test_statistics_screen.gd` and `test_gameplay_screen.gd` cases passing (`[OK]`), verifying `720x1280` layout bounds, `SafeAreaLayout` margins, opaque `#121212` concealment, zero-state (`0` / `---`) and populated (`WORD (+NN)`) formatting, live `StatsManager.stats_updated` updates, tab switching (`select_mode`, `open_modal(initial_mode)`), `FontVariation` fallback + `has_char()` checks (including `✕`), `Escape` / Android Back dismissal and input consumption, and `MainMenu` / `GameplayScreen` / `GameOverModal` integration (including ancestor-aware lookup).
+- **Step 2 (Main Menu Access, Tabs & Mutual Exclusion):** Launch the game on `MainMenu`, tap `Statistics` with a fresh profile, inspect both **Daily Bag** and **Free Play** tabs, then complete runs in both modes and re-open `Statistics`.
+- **Expected:** Before any completed runs, both tabs show `0` for numeric metrics and `---` for `BEST SINGLE WORD`; after completing runs, each tab displays segregated whole-number stats (`Games Played`, `Best Score`, `Average Score`, `Best Single Word` as `WORD (+NN)`, `Total Words Built`, `Full Bag Clears`) with horizontally aligned row captions, zero clipping, sharp `✕` glyph, and zero leakage of `MainMenu` underneath. Opening sibling modals closes any previously active menu modal cleanly.
+- **Step 3 (Mid-Run Gameplay Concealment & Timer Pause/Resume):** Start a Daily Bag run and a Free Play run, tap `Stats` in `HeaderRow`, verify the screen, switch tabs, and dismiss via `✕`, `Close`, or `Escape`.
+- **Expected:** `StatisticsScreen` opens directly on the active session's tab (`Daily Bag` during Daily Bag, `Free Play` during Free Play), completely conceals all `WordStage`, `TileRack`, and `HUD` elements under the 100% opaque `#121212` backdrop, pauses `TimeManager` while open, and resumes `TimeManager` on close without creating duplicate overlay instances or passing `Escape` through to the board.
+- **Step 4 (Game Over Modal & Completed Daily Review Integration):** Tap `Statistics` from `GameOverModal` after completing a Free Play run and after completing (or reviewing) a Daily Bag run, then dismiss via `✕`, `Close`, `Escape`, or Android hardware Back.
+- **Expected:** `StatisticsScreen` opens on the matching mode tab with up-to-date lifetime totals (reflecting the just-completed run), leaves `TimeManager` paused/frozen upon dismissal so `GameOverModal` remains cleanly visible underneath, and does not trigger any underlying board actions.
+
 ## Test 4.1: CI Workflows, FiveLetterDraw.aab Alignment & Google Play Release Verification
 - **Step 1 (Local Workflow & Export Preset Validation):** Run the Python and Godot automated validation suites:
   `python -m unittest discover -s scripts -p "test_*.py" -v`

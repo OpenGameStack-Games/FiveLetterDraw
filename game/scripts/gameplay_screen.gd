@@ -851,8 +851,14 @@ func _on_stats_button_pressed() -> void:
 	if time_manager != null and time_manager.has_method("pause"):
 		time_manager.call("pause")
 
+	var active_mode: String = GameSessionScript.MODE_FREE_PLAY
+	if _completed_daily_review:
+		active_mode = GameSessionScript.MODE_DAILY
+	elif _session != null:
+		active_mode = _session.get_mode()
+
 	statistics_requested.emit()
-	_open_overlay_if_exists(STATS_SCENE_PATH, "StatisticsScreen", true)
+	_open_overlay_if_exists(STATS_SCENE_PATH, "StatisticsScreen", true, active_mode)
 
 
 func _on_pause_button_pressed() -> void:
@@ -1170,7 +1176,10 @@ func _sync_overlay_managers() -> void:
 	if _pause_overlay != null:
 		_pause_overlay.set_managers(_time_manager, _save_manager, _game_manager)
 	if _game_over_modal != null:
-		_game_over_modal.set_managers(_game_manager, _time_manager, _daily_manager, _share_manager)
+		_game_over_modal.set_managers(_game_manager, _time_manager, _daily_manager, _share_manager, _stats_manager)
+	var stats_screen: Node = get_node_or_null("StatisticsScreen")
+	if stats_screen != null and stats_screen.has_method("set_managers"):
+		stats_screen.call("set_managers", _stats_manager)
 
 
 func _resolve_completed_daily_summary(provided_summary: Dictionary) -> Dictionary:
@@ -1283,7 +1292,12 @@ func _apply_completed_daily_review_ui(summary: Dictionary) -> void:
 		_word_stage.set_stage_state(empty_stage, 0)
 
 
-func _open_overlay_if_exists(scene_path: String, overlay_name: String, resume_on_close: bool) -> void:
+func _open_overlay_if_exists(
+	scene_path: String,
+	overlay_name: String,
+	resume_on_close: bool,
+	initial_mode: String = ""
+) -> void:
 	if not ResourceLoader.exists(scene_path):
 		print_debug("GameplayScreen: Overlay scene '%s' is not yet present; skipping open." % scene_path)
 		return
@@ -1292,12 +1306,18 @@ func _open_overlay_if_exists(scene_path: String, overlay_name: String, resume_on
 	if instance == null:
 		return
 
+	if overlay_name == "StatisticsScreen" and instance.has_method("set_managers"):
+		instance.call("set_managers", _stats_manager)
+
 	move_child(instance, get_child_count() - 1)
 	if resume_on_close:
 		_wire_overlay_resume_signals(instance, overlay_name)
 
 	if instance.has_method("open_modal"):
-		instance.call("open_modal")
+		if overlay_name == "StatisticsScreen" and not initial_mode.is_empty():
+			instance.call("open_modal", initial_mode)
+		else:
+			instance.call("open_modal")
 	elif instance is CanvasItem:
 		(instance as CanvasItem).visible = true
 
@@ -1367,7 +1387,7 @@ func _on_overlay_closed(overlay_name: String) -> void:
 	if overlay_name == "PauseOverlay":
 		_manual_pause_active = false
 		_refresh_pause_button_visuals()
-	if _session == null or not _session.is_in_progress() or _is_any_blocking_modal_open():
+	if _completed_daily_review or _session == null or not _session.is_in_progress() or _is_any_blocking_modal_open():
 		return
 	var time_manager: Node = _resolve_time_manager()
 	if time_manager != null and time_manager.has_method("resume"):
