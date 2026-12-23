@@ -94,13 +94,20 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
 - **REQ-3.2 - Free Play Mode:**
   - Unlimited sandbox runs using a fresh random seed per run.
   - Completing a Free Play run clears `user://saves/save_freeplay.json` and allows immediate **Play Again** into a brand-new 100-tile bag.
-- **REQ-3.3 - Daily Result Sharing (`ShareManager`):**
-  - Generates a spoiler-free share summary for completed Daily Bag runs displaying the **final score**, **active play time**, and a **placeholder game link URL** (`GAME_SHARE_URL`, e.g., `https://example.com/five-letter-draw`, isolated as a single constant so the live store/landing URL can be swapped in before launch):
-    - Header: `Five Letter Draw YYYY-MM-DD`
-    - Score & Time: `Score: <score>` (with Full Bag Clear indicator if 20/20 words cleared) and `Time: MM:SS` (or `HH:MM:SS`)
-    - Words Built: `Words: X/20` (and optional highest single-word score value)
-    - Footer link: `Play now: <GAME_SHARE_URL>`
-  - Copies text to clipboard (`DisplayServer.clipboard_set`), invokes `navigator.share` via `JavaScriptBridge` on Web builds when available, and supports native Android share sheet intent (`SharePlugin`) on Android builds.
+- **REQ-3.3 - Daily Result Sharing (`ShareManagerAutoLoad` in `game/autoloads/share_manager.gd`):**
+  - Registered as `ShareManager` under `[autoload]` in `game/project.godot` (using `ShareManagerAutoLoad` as `class_name` so headless unit tests can instantiate it without singleton identifier collisions).
+  - Isolates `const GAME_SHARE_URL: String = "https://example.com/five-letter-draw"` at the top of the script so the live store/landing URL can be swapped in before launch.
+  - Exposes `generate_daily_share_text(summary: Dictionary, share_url: String = GAME_SHARE_URL) -> String` to produce a spoiler-free plain-text summary (never reading or emitting spelled 5-letter words):
+    - **UTC Date Resolution:** Uses non-empty `summary["utc_date"]` when present, falling back for `DailyManager.get_daily_record()` payloads that omit `utc_date` via injected `set_daily_manager()`, 3-step headless-safe `_lookup_autoload("DailyManager", "get_current_utc_date_string")`, or system UTC date (`YYYY-MM-DD`).
+    - **Header:** `Five Letter Draw <YYYY-MM-DD>` with `" ★ FULL BAG CLEAR!"` appended on the header line when `bool(summary.get("full_bag_cleared", false)) == true`.
+    - **Score & Time:** `Score: <score>` and `Time: <MM:SS or HH:MM:SS>` formatted via `TimeManagerAutoLoad.format_time(elapsed_seconds)`.
+    - **Words & Best Word:** `Words: <words_built>/20` (falling back to `word_history.size()` only when `words_built` is omitted), followed by `Best Word: +<best_word_score> pts` strictly when `words_built > 0` and `best_word_score > 0`. Accepts both nested `GameSession.build_run_summary()` `best_word` dictionaries (`{"word": String, "score": int}`) and flat `DailyManager.get_daily_record()` `best_word_score` integers, coercing JSON numbers to whole non-negative integers.
+    - **Footer:** `Play now: <share_url>` (defaulting to `GAME_SHARE_URL` when omitted or blank).
+  - Exposes `share_daily_results(summary: Dictionary, share_url: String = GAME_SHARE_URL) -> Dictionary`, emitting `results_shared(share_text: String, method: String)` (`"web_share"`, `"android_share"`, `"clipboard"`, or `"none"`) and returning `{"text": share_text, "clipboard_copied": bool, "native_triggered": bool}`:
+    - **Web:** Escapes backslashes, quotes, backticks, `U+2028`/`U+2029`, and ASCII control characters via `static escape_js_string()`, invokes `navigator.share({title: 'Five Letter Draw', text: ...})` via `JavaScriptBridge.eval` (guarded by `Engine.has_singleton("JavaScriptBridge")`), and falls back to clipboard when unavailable or rejected.
+    - **Android:** Dynamically checks `ResourceLoader.exists("res://addons/SharePlugin/Share.gd")` and invokes `share_text(...)` without compile-time plugin dependencies, falling back to clipboard when absent or declined.
+    - **Clipboard Fallback:** Calls `DisplayServer.clipboard_set(share_text)` while guarding `DisplayServer.get_name() == "headless"` and `DisplayServer.has_feature(DisplayServer.FEATURE_CLIPBOARD)`.
+  - Provides deterministic test injection setters (`set_clipboard_handler()`, `set_js_eval_handler()`, `set_android_share_handler()`, `set_platform_override()`, and `set_daily_manager()`).
 - **REQ-3.4 - Focus-Aware Active Timer & Wake Lock (`TimeManagerAutoLoad` in `game/autoloads/time_manager.gd`):**
   - Registered as `TimeManager` under `[autoload]` in `game/project.godot` with `process_mode = Node.PROCESS_MODE_ALWAYS` (using `TimeManagerAutoLoad` as `class_name` so headless unit tests can instantiate it without singleton identifier collisions).
   - Accumulates whole active gameplay seconds while started, focused, and not manually paused; emits `time_updated(seconds: int, formatted_str: String)` immediately on `start()`, on each whole-second tick, and on `reset()`.
