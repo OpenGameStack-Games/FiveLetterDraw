@@ -117,3 +117,17 @@ This document outlines the strict manual testing procedures required before any 
 - **Expected:** `HOW TO PLAY` renders cleanly inside a `3px` white-bordered card, all 6 bold-headed rules sections (100-tile bag, 3x4 12-tile rack, repeating-letter 5-letter words, `+10` + rotating `2x Letter` slot with crisp `→` glyphs, `+100` Full Bag Clear, Swap vs. Discard, Daily Bag vs. Free Play) fit without scrolling or clipping, off-card backdrop taps do not dismiss or trigger buttons underneath, and repeated open/dismiss cycles work without duplicate overlays.
 - **Step 3:** On the Main Menu, tap `Credits`, inspect all 3 studio rows, tap outside the card on the backdrop, click each `48x48` white globe (`web_icon.png`) button, and dismiss via `"Got It!"`, `Escape`, and Android Back (plus verify switching directly between `How to Play` and `Credits`).
 - **Expected:** All 3 `144x144` circular monochrome badges (`OpenGameStackMonoChrome.png`, `AudrainEntertainment.png`, `github_icon.png`), wrapped attribution labels, and high-contrast white `48x48` globe buttons render crisply with zero raw `https://` URL strings visible; each globe button opens its target URL (`https://opengamestack.org/`, `https://audrain.games/`, `https://github.com/OpenGameStack-Games/FiveLetterDraw`) in the system browser; off-card clicks remain blocked; and dismissal/reopening works cleanly.
+
+## Test 3.1: ShareManager Daily Result Formatting & Platform Dispatch Verification
+- **Step 1:** Run the headless Godot import pass and unit test suite:
+  `godot --headless --editor --quit --path game`
+  `godot --headless --path game -s res://tests/test_runner.gd`
+- **Expected:** Test runner exits with code `0` and reports `0 Failed`, with all 10 `test_share_manager.gd` test cases passing (`[OK]`), verifying:
+  - `ShareManager` (`ShareManagerAutoLoad`) autoload registration in `game/project.godot` and isolated `GAME_SHARE_URL` constant (`https://example.com/five-letter-draw`).
+  - Bundled font support for `★` (`U+2605`) in `theme_1930s.tres`.
+  - Spoiler-free share text formatting across nested `GameSession.build_run_summary()` `best_word` dictionaries, flat `DailyManager.get_daily_record()` payloads, omitted `words_built` (`word_history.size()` fallback), `words_built == 0` (`Best Word:` suppressed), `full_bag_cleared` header badge (` ★ FULL BAG CLEAR!`), `MM:SS` / `HH:MM:SS` time formatting, and `DailyManager` / system UTC date fallbacks when `utc_date` is omitted.
+  - `escape_js_string()` escaping and injectable desktop clipboard, Web Share (`navigator.share` + clipboard fallback), and Android `SharePlugin` (native trigger, declined fallback, and absent plugin fallback) dispatch with `results_shared(share_text, method)` signal emission.
+- **Step 2 (Once Game Over Modal & Daily Completed Summary Review Are Wired):** Complete a Daily Bag run (or open a completed Daily Bag summary review) and tap **Share Results**:
+  1. **Desktop:** Verify the formatted text is copied to the OS clipboard, contains zero spelled 5-letter words, shows ` ★ FULL BAG CLEAR!` on 20/20 clears, and displays the expected `Play now:` link.
+  2. **Web (HTML5):** On browsers supporting `navigator.share`, verify the native Web Share sheet opens with the spoiler-free summary; on desktop browsers without `navigator.share` or if dismissed, verify clean fallback to clipboard copy.
+  3. **Android:** When `SharePlugin` is absent, verify graceful fallback to clipboard copy without errors; when installed, verify the native Android share sheet opens with the spoiler-free summary.
