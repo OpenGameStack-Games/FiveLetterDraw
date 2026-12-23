@@ -104,13 +104,13 @@ Before publishing an issue via GitHub:
 Contributors and agents can create issues directly from the command line using the GitHub CLI (`gh`).
 
 ### Creating a Single Issue via `--body-file` (Required for Agents)
-Write the formatted markdown body to a temporary UTF-8 file (`issue_body.tmp.md`) using the agent's native `write_file` tool to avoid PowerShell string-escaping issues, create **one** issue, and immediately clean up the file:
+Write the formatted markdown body to a unique temporary UTF-8 file (`issue_body_<slug>.tmp.md`, matching `*.tmp.md` in `.gitignore` so parallel `issue_creator` subagents never collide on disk) using the agent's native `write_file` tool to avoid PowerShell string-escaping issues, create **one** issue, and immediately clean up the file:
 ```powershell
 gh issue list --state all --limit 100 --json number,title,state
-gh issue create --title "UI - Add Pause Overlay Modal" --body-file issue_body.tmp.md --label "enhancement"
-Remove-Item -Path issue_body.tmp.md -Force -ErrorAction SilentlyContinue
+gh issue create --title "UI - Add Pause Overlay Modal" --body-file issue_body_pause.tmp.md --label "enhancement"
+Remove-Item -Path issue_body_pause.tmp.md -Force -ErrorAction SilentlyContinue
 ```
-Each `issue_creator` subagent invocation must create **only one issue** (never batch multiple issues into a single subagent run or multi-issue script). When multiple agreed issues need to be logged, the orchestrator spawns a dedicated `issue_creator` subagent sequentially for each issue, tearing down each subagent before invoking the next and passing newly created issue numbers forward for `Depends on #<number>` links.
+Each `issue_creator` subagent invocation must create **only one issue** (never batch multiple issues into a single subagent run or multi-issue script). When multiple agreed issues need to be logged, the orchestrator may spawn multiple `issue_creator` subagents in parallel (strictly 1 issue per subagent with distinct `issue_body_<slug>.tmp.md` filenames, patching exact `Depends on #<number>` links afterward) or sequentially one at a time.
 
 ---
 
