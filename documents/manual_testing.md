@@ -19,3 +19,12 @@ This document outlines the strict manual testing procedures required before any 
 ## Test 1.0: Launch & Boot
 - **Step 1:** Open the app.
 - **Expected:** The app boots to the main menu without crashing.
+
+## Test 1.1: WordBank Dictionary Integrity & Automated Validation
+- **Step 1:** Verify `game/assets/words/words.txt` is tracked directly in Git (not listed in `git lfs ls-files`), uses UTF-8 without BOM and LF line endings, and contains `>= 8,000` sorted unique uppercase 5-letter words (`8,555` entries).
+- **Step 2:** Run the Python dataset validation tests: `python -m unittest discover -s scripts -p "test_*.py" -v`.
+- **Expected:** `test_word_list.py` passes (`OK`), confirming format (`^[A-Z]{5}$`), vowel presence (`A/E/I/O/U/Y`), strict sorting, repeating-letter/inflected word inclusions, and exclusion of profanity, abbreviations, and Roman numerals.
+- **Step 3:** Run the headless Godot import and unit test suite:
+  `godot --headless --editor --quit --path game`
+  `godot --headless --path game -s res://tests/test_runner.gd`
+- **Expected:** Test runner exits with code `0` and reports `0 Failed`, with all `test_word_bank.gd` cases passing and startup logs confirming `WordBank: Loaded 8555 valid 5-letter words from 'res://assets/words/words.txt'.`.
