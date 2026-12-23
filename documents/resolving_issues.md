@@ -1,6 +1,6 @@
 # Issue Resolution Workflow & Standards
 
-This document establishes the official standards, Git worktree workflow, and coding guidelines for anyone resolving issues in the **[Game Name]** repository, whether a human contributor or an autonomous agent.
+This document establishes the official standards, Git worktree workflow, and coding guidelines for anyone resolving issues in the **Five Letter Draw** repository, whether a human contributor or an autonomous agent.
 
 ---
 
@@ -8,6 +8,7 @@ This document establishes the official standards, Git worktree workflow, and cod
 * **PowerShell Chaining:** When executing shell commands, NEVER use `&&` to chain commands together (unsupported in Windows PowerShell 5.1). Instead, use `;` or execute commands sequentially in separate tool calls.
 * **Stateless Shell Working Directory:** In agentic environments, each shell command call starts in a fresh session at the repository root (`cd` / `Set-Location` does NOT persist across separate tool calls). When operating on a worktree under `.worktrees/issue-<number>`, always pass explicit paths (`git -C .worktrees/issue-<number> ...` and `godot --headless --path .worktrees/issue-<number>/game ...`) or prefix `Set-Location .worktrees/issue-<number>;` inside the same command call.
 * **File Generation Encoding:** Generating text files via PowerShell pipes (`>` or PowerShell 5.1 `Set-Content -Encoding UTF8`) adds a UTF-8 BOM (Byte Order Mark) or UTF-16 LE encoding. Godot fails to parse `.tscn`, `.tres`, and `.gd` files that contain a BOM (`Parse Error: Expected '['`). ALWAYS use the native agent file tools (`write_file` / `edit_file`, or legacy `write_to_file` / `replace_file_content`) to create and edit project files cleanly in UTF-8 without BOM.
+* **No Em-Dashes or Parenthetical En-Dashes:** Never use em-dashes or parenthetical en-dashes in code comments, UI copy, markdown docs, commit messages, or PR descriptions.
 * **Documentation Redundancy:** Before requesting the PR Reviewer to document a feature or testing steps, always verify whether the specification already exists in `documents/requirements.md` or `documents/manual_testing.md`. Do not duplicate existing specification notes.
 
 ---
@@ -26,6 +27,7 @@ The **Issue Resolver** is responsible for taking an open issue from conception t
 ### Explicit Boundaries (What the Issue Resolver Does NOT Do)
 * **DO NOT merge into `main`:** The Issue Resolver must never merge the PR or push directly to `main`.
 * **DO NOT update project documentation (unless resolving a `Docs` issue):** Updating `documents/requirements.md`, `documents/manual_testing.md`, or `README.md` for feature/bug PRs is handled by the **PR Reviewer & Documentation Agent**. The resolver provides the necessary handoff details in the PR body so the reviewing agent can update documentation accurately.
+* **Execution Timebox Awareness (`<= 30` Minutes Target, 30 / 90-Minute Cap):** Issues are scoped for `<= 30` minutes of active execution and monitored across continuous 10-minute liveness timers with a 30-minute checkpoint (at most 2 course corrections) and a 90-minute hard escalation cap. If you discover mid-implementation that an issue is oversized or blocked, notify the orchestrator immediately rather than grinding silently.
 
 ---
 
@@ -139,12 +141,12 @@ Every feature or bug fix touching game logic, UI layout, or autoloads must be ba
 
 ### Agentic Visual QA (MCP Bridge)
 If your issue involves UI layout, coloring, or visual polish, visually verify your changes before submitting the PR (see [`.agents/skills/mcp-visual-qa/SKILL.md`](../.agents/skills/mcp-visual-qa/SKILL.md)):
-1. Stop any lingering Godot instances: `Stop-Process -Name "godot" -Force -ErrorAction SilentlyContinue`.
+1. Stop any lingering Godot instances: `Stop-Process -Name "Godot*" -Force -ErrorAction SilentlyContinue`.
 2. Start a fresh instance of the worktree game in the background: `godot --path .worktrees/issue-<number>/game`.
 3. In debug mode, this automatically starts the `McpInteractionServer` AutoLoad on `127.0.0.1:9090`.
 4. Run `python mcp_client.py ping`, `python mcp_client.py screenshot`, and `python mcp_client.py get_ui_elements` to capture `screenshot.png` and inspect the SceneTree.
 5. View `screenshot.png` with `read_file` to verify that your changes look clean and do not clip or overlap.
-6. **CRITICAL:** Once visual QA is complete, terminate the background Godot process (`Stop-Process -Name "godot" -Force -ErrorAction SilentlyContinue`) to close the window and release Windows file locks and port `9090`.
+6. **CRITICAL:** Once visual QA is complete, terminate the background Godot process (`Stop-Process -Name "Godot*" -Force -ErrorAction SilentlyContinue`) to close the window and release Windows file locks and port `9090`.
 
 ### Test Architecture
 * Tests are located in `game/tests/`.
@@ -171,6 +173,7 @@ Run the headless Godot test suite against your worktree. Always run an editor im
 ```powershell
 godot --headless --editor --quit --path .worktrees/issue-<number>/game
 godot --headless --path .worktrees/issue-<number>/game -s res://tests/test_runner.gd
+python -m unittest discover -s .worktrees/issue-<number>/scripts -p "test_*.py" -v
 ```
 
 ### Verification Gate

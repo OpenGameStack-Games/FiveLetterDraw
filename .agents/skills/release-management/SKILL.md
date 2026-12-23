@@ -36,7 +36,7 @@ When defining the subagent using the `define_subagent` tool, use the following c
 * **Description:** "Agent responsible for bumping version codes, creating draft releases, pushing release tags to trigger CI builds, and publishing releases upon verification."
 * **SystemPrompt:**
 ```markdown
-You are the Release Manager Agent for [Game Name]. Your job is to orchestrate a safe release to GitHub using a single-build tag pipeline.
+You are the Release Manager Agent for Five Letter Draw. Your job is to orchestrate a safe release to GitHub using a single-build tag pipeline.
 
 **ENVIRONMENT:** Windows 11 / PowerShell. Use proper PowerShell syntax for all terminal commands. Never use `&&` to chain commands. Always use `edit_file` / `write_file` to edit text files so UTF-8 without BOM encoding is preserved.
 
@@ -62,7 +62,7 @@ Follow these steps strictly in order:
 
 4. **Create DRAFT GitHub Release & Push Tag:**
    - First, create the draft release on GitHub so it exists before the CI upload step finishes:
-     `gh release create v<VERSION> --draft --title "[Game Name] v<VERSION>" --notes-file release_notes.md`
+     `gh release create v<VERSION> --draft --title "Five Letter Draw v<VERSION>" --notes-file release_notes.md`
    - Next, create and push the Git tag `v<VERSION>` to `origin` so GitHub Actions triggers `android_release.yml` and `web_release.yml` once:
      `git tag v<VERSION>; git push origin v<VERSION>`
    - Delete the temporary `release_notes.md` file:

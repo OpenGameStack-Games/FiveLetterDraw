@@ -1,6 +1,6 @@
 {
 	"schema_version": 1,
-	"stack_name": "[Game Name]",
+	"stack_name": "Five Letter Draw",
 	"tools": [
 		{
 			"id": "godot",

@@ -18,7 +18,7 @@ This skill defines the standard procedure for launching the Godot game in the ba
 ### 1. Ensure No Stale Godot Instance Holds Port 9090
 Before starting a visual QA session, stop any lingering Godot background instances so your new session runs the latest code and binds port `9090` cleanly:
 ```powershell
-Stop-Process -Name "godot" -Force -ErrorAction SilentlyContinue
+Stop-Process -Name "Godot*" -Force -ErrorAction SilentlyContinue
 ```
 
 ### 2. Import Assets & Launch the Game in the Background
@@ -75,6 +75,6 @@ After running `python mcp_client.py screenshot`, use the `read_file` tool on `sc
 ### 5. Mandatory Cleanup (Release Windows File Locks)
 **CRITICAL:** As soon as visual QA is complete, you **must** terminate the background Godot process so it releases port `9090` and unlocks `.godot/` and `.import/` files on Windows (otherwise `git worktree remove` or branch switches will fail):
 ```powershell
-Stop-Process -Name "godot" -Force -ErrorAction SilentlyContinue
+Stop-Process -Name "Godot*" -Force -ErrorAction SilentlyContinue
 ```
 Remove any temporary screenshot artifacts if needed, though `screenshot.png` and `agent_screenshot.png` are gitignored.

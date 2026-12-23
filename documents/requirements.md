@@ -1,20 +1,216 @@
-# Project Requirements
+# Five Letter Draw - Project Requirements
 
-This document acts as the definitive source of truth for the game's features, logic, UI dimensions, and constraints. When a subagent creates a feature or refactors code, it MUST consult this document to ensure strict adherence to the project's vision.
+This document acts as the definitive source of truth for **Five Letter Draw**'s gameplay rules, UI dimensions, persistence schemas, visual theme, and platform constraints. Every contributor and autonomous agent MUST consult this specification when implementing features, refactoring code, or reviewing Pull Requests.
 
-## 1. Core Mechanics
-- Describe the core gameplay loop here.
+---
 
-## 2. Visuals and Layout
-- Describe the UI layout, scaling, and dimensions here.
+## 1. Project Identity & Heritage
 
-## 3. Data and Persistence
-- Describe save data structure, player prefs, etc.
+- **REQ-1.1 - Title & Summary:** **Five Letter Draw** is an open-source 1930s-styled Godot `4.7.2-stable` mobile and web word game where players draw from a finite 100-tile bag onto a 12-tile rack to craft high-scoring 5-letter English words.
+- **REQ-1.2 - Repository & OGS Alignment:** Hosted at `https://github.com/OpenGameStack-Games/FiveLetterDraw` and aligned with sibling OpenGameStack (OGS) titles (`OpenGameStack-Games/LetterLogic` and `OpenGameStack-Games/Sudoku`) in visual aesthetic, architecture, responsive portrait scaling, and CI/CD automation.
+- **REQ-1.3 - Legacy Google Play Package ID Invariant:** Five Letter Draw ships as an in-place **v2.0** Godot remake and upgrade to the legacy Unity Android release *Five Letter Word Game* (`com.AudrainEntertainment.FiveLetter`, 1K+ downloads on Google Play).
+  - The Android `package/unique_name` in `game/export_presets.cfg` (and any Google Play deployment workflows) **MUST preserve the exact mixed-case string `com.AudrainEntertainment.FiveLetter`**.
+  - Semantic versioning begins at `2.0.0` (`config/version="2.0.0"` in `game/project.godot` and `version/name="2.0.0"` in `game/export_presets.cfg`), with `version/code=200` as an initial placeholder to be verified against the highest published Unity `versionCode` in Google Play Console before cutting the first production release.
 
-## 4. Platform Specifics
-- Describe Android/iOS/Web specifics here.
+---
 
-## 5. Asset Management and Git Storage
-- **Template Starter Assets:** Core template starter assets located in `game/assets/fonts/` (such as `DejaVuSans.ttf`, `NotoSansSymbols-Regular.ttf`) and `game/assets/icons/` (such as `icon.png`, `OpenGameStack.png`) are stored directly in Git as standard binary blobs. This prevents HTTP 404 pointer retrieval failures when new repositories are instantiated using GitHub's "Use this template" feature.
-- **User-Added Binary Assets:** User-added binary media (such as large audio files, 3D models, textures outside the starter directories, and binary archives) continue to use Git LFS tracking per `.gitattributes`. Developers and agents adding large binary assets must have Git LFS configured (`git lfs install`).
+## 2. Core Gameplay Mechanics
 
+### 2.1 Letter Bag, Rack & Word Stage
+- **REQ-2.1 - 100-Tile Weighted Letter Bag (No Blank/Wild Tiles):** Each run starts with a finite 100-tile weighted English letter bag (`189` total face points) using a Scrabble-style letter distribution with the 2 traditional blanks replaced by `+1 E` and `+1 A` (`1` to `10` points displayed in the corner of every tile):
+  - **1 pt (`70` tiles):** `E x13`, `A x10`, `I x9`, `O x8`, `N x6`, `R x6`, `T x6`, `L x4`, `S x4`, `U x4`
+  - **2 pts (`7` tiles):** `D x4`, `G x3`
+  - **3 pts (`8` tiles):** `B x2`, `C x2`, `M x2`, `P x2`
+  - **4 pts (`10` tiles):** `F x2`, `H x2`, `V x2`, `W x2`, `Y x2`
+  - **5 pts (`1` tile):** `K x1`
+  - **8 pts (`2` tiles):** `J x1`, `X x1`
+  - **10 pts (`2` tiles):** `Q x1`, `Z x1`
+- **REQ-2.2 - 12-Tile Thumb-Friendly Rack (`3x4`):** At the start of a run, 12 tiles are drawn from the 100-tile bag onto a portrait `3x4` rack (3 rows of 4 chunky 1930s tiles, or 4 columns by 3 rows). Empty rack slots (when the bag is depleted late in a run or while a tile is staged above) remain visible containers (`visible = true` with empty/placeholder styling or `modulate.a = 0.0`) so `GridContainer` never collapses or shifts neighboring rack coordinates.
+- **REQ-2.3 - 5-Slot Word Stage:** Positioned directly above the 12-tile rack, the Word Stage holds 5 horizontal letter slots (`Slot 1` through `Slot 5`, indexed `0..4`):
+  - **Staging a Tile:** Tapping an available tile on the rack moves it into the leftmost empty slot on the Word Stage (linking it to its origin rack index so returning it restores its exact rack slot).
+  - **Unstaging / Returning Tiles:** Tapping any staged tile on the Word Stage returns that specific tile to its rack slot. Pressing **Backspace** returns the rightmost staged tile to the rack, and pressing **Clear** returns all currently staged tiles to the rack.
+- **REQ-2.4 - Word Submission & Rack Refill:**
+  - Submitting requires all 5 Word Stage slots to be filled with a valid 5-letter English word present in `WordBank`.
+  - When a valid 5-letter word is submitted:
+    1. The word score is calculated and added to the run's total score.
+    2. The completed word and its point breakdown are appended to the run's word history.
+    3. The 5 submitted tiles are permanently consumed (scored and removed from play).
+    4. The active `2x Letter` multiplier slot advances one position to the right (`Slot 1 -> 2 -> 3 -> 4 -> 5 -> 1`).
+    5. The rack automatically draws replacement tiles from the remaining bag up to 12 total active tiles (or draws all remaining bag tiles if fewer than needed remain).
+  - If fewer than 5 letters are staged or the 5-letter sequence is not in `WordBank`, submission is rejected non-destructively with visual shake/highlight feedback and a brief toast message (`"Need 5 letters"` or `"Not in word list"`), leaving staged tiles intact for editing.
+- **REQ-2.5 - Broad 5-Letter English Dictionary (Repeating Letters & Inflections Allowed):**
+  - Stored at `res://assets/words/words.txt` and loaded at startup by `WordBank` (`game/autoloads/word_bank.gd`).
+  - Unlike `LetterLogic` (which restricts words to non-repeating isograms and strips inflections), **Five Letter Draw includes as many valid 5-letter English words as possible**, including repeating letters (`APPLE`, `SLEEP`, `PIZZA`, `EERIE`), standard plurals (`TREES`, `WORDS`), and verb/adjective inflections (`BAKED`, `OLDER`, `PLAYS`), filtering out only profanity/slurs and non-word abbreviations/acronyms.
+  - Every valid 5-letter word in the dictionary is playable, and the same valid word may be formed multiple times in a single run if the player holds the tiles to spell it again.
+  - `WordBank.load_words()` must fail loudly (`push_error(...)` and return `false`) if the dictionary asset is missing or empty.
+
+### 2.2 Rotating `2x` Bonus & Scoring System
+- **REQ-2.6 - Rotating `2x Letter` Slot:**
+  - Exactly one of the 5 Word Stage slots carries an active `2x Letter` multiplier badge at any time.
+  - At the beginning of every run (Word 1), the `2x` multiplier starts on **Slot 1** (index `0`).
+  - After each valid submitted word, the `2x` multiplier rotates one slot to the right (`0 -> 1 -> 2 -> 3 -> 4 -> 0`). Failed submissions, tile swaps, tile discards, and rack shuffles do **not** rotate the `2x` slot.
+- **REQ-2.7 - Word Score Formula:**
+  - **Base Word Completion Bonus:** `+10` points awarded for every completed 5-letter word. This guarantees that building words consistently outscores fishing for isolated high-value letters.
+  - **Tile Sum with `2x` Slot Multiplier:** Sum of the 5 staged tile point values, where the tile placed in the active `2x` slot contributes `2 * tile_points`:
+    `word_score = 10 + sum(tile_points[i] for i in 0..4) + tile_points[active_2x_slot]`
+- **REQ-2.8 - Full Bag Clear Bonus (`+100` Points):**
+  - Clearing all 100 tiles in a single run (completing all 20 possible 5-letter words with `0` tiles left in the bag, `0` tiles left on the rack, and `0` discards used) awards a **`+100` point Full Bag Clear Bonus** added to the final run score and increments the player's lifetime `Full Bag Clears` counter.
+
+### 2.3 Tactical Actions & Run End Conditions
+- **REQ-2.9 - Swap Tile (`3` Charges per Run):**
+  - Each run grants `3` Swap charges.
+  - Activating Swap lets the player select a tile (from the rack or staged slots) when at least `1` tile remains in the bag and `swaps_remaining > 0`:
+    1. Decrements `swaps_remaining` by `1`.
+    2. Places the selected tile back into the remaining bag, shuffles the bag (using the run's seeded RNG in Daily Bag or session RNG in Free Play), and draws 1 replacement tile into that rack slot.
+    3. **Preserves total remaining tile count**, keeping a 20-word (100-tile) Full Bag Clear alive.
+  - Swap is disabled when `swaps_remaining == 0` or `bag_remaining == 0`.
+- **REQ-2.10 - Discard Tile (Unlimited Emergency Action):**
+  - Available at any time while `bag_remaining > 0` (or while playable tiles remain) with unlimited uses.
+  - Activating Discard permanently trashes 1 selected tile out of the run (`discards_used += 1`) and draws 1 replacement tile from the bag if `bag_remaining > 0`.
+  - Prevents vowel-drought or consonant-lock soft-locks after all 3 Swaps are spent, at the strategic cost of permanently reducing the total playable tiles in the run and forfeiting the 20-word Full Bag Clear Bonus.
+- **REQ-2.11 - Shuffle Rack:**
+  - Visually permutes the positions of unstaged tiles currently sitting on the `3x4` rack to help players spot anagram patterns. Costs no charges, does not alter bag order, and does not rotate the `2x` slot.
+- **REQ-2.12 - Pass / Finish Run & Automatic End Condition:**
+  - **Manual Finish (`Pass / Finish Run`):** Players may end the run manually at any point (guarded by a lightweight 1930s confirmation prompt so accidental taps cannot end an active run). Finalizes current score, records statistics, clears active in-progress save (or locks Daily Bag in completed summary mode), and opens the Game Over summary modal.
+  - **Automatic Run End:** After any word submission or tile discard, if `bag_remaining == 0` and total remaining player tiles (`rack_tiles + staged_tiles`) is fewer than `5` (including `0` remaining tiles on a 20-word Full Bag Clear), the run ends automatically, awards the Full Bag Clear Bonus if all 100 tiles were scored across 20 words, records statistics, and displays the Game Over summary modal.
+
+---
+
+## 3. Game Modes, Time Tracking & Result Sharing
+
+- **REQ-3.1 - Daily Bag Mode (`DailyManager`):**
+  - Uses the system UTC date (`YYYY-MM-DD` via `Time.get_datetime_dict_from_system(true)`) to derive a deterministic 64-bit integer seed.
+  - Generates the exact same initial 100-tile bag sequence for every player worldwide on that UTC day.
+  - **Daily Lockout & Summary Review:** Once a player completes today's Daily Bag (via automatic completion or manual Finish Run), Daily Bag locks for the remainder of that UTC day. The Main Menu Daily Bag button displays `Daily Bag - Completed\n[Next in: HH:MM:SS]` updating live every second until UTC midnight (`00:00:00 UTC`). Tapping the completed button opens the completed Daily Bag summary review (with **Share Results** active and no duplicate stats recording).
+  - **UTC Midnight Rollover:** If an uncompleted in-progress Daily Bag save belongs to a previous UTC date (`saved_utc_date != current_utc_date`), it is discarded cleanly on launch/entry so a fresh bag for the new UTC day starts automatically.
+- **REQ-3.2 - Free Play Mode:**
+  - Unlimited sandbox runs using a fresh random seed per run.
+  - Completing a Free Play run clears `user://saves/save_freeplay.json` and allows immediate **Play Again** into a brand-new 100-tile bag.
+- **REQ-3.3 - Daily Result Sharing (`ShareManager`):**
+  - Generates a spoiler-free share summary for completed Daily Bag runs displaying the **final score**, **active play time**, and a **placeholder game link URL** (`GAME_SHARE_URL`, e.g., `https://example.com/five-letter-draw`, isolated as a single constant so the live store/landing URL can be swapped in before launch):
+    - Header: `Five Letter Draw YYYY-MM-DD`
+    - Score & Time: `Score: <score>` (with Full Bag Clear indicator if 20/20 words cleared) and `Time: MM:SS` (or `HH:MM:SS`)
+    - Words Built: `Words: X/20` (and optional highest single-word score value)
+    - Footer link: `Play now: <GAME_SHARE_URL>`
+  - Copies text to clipboard (`DisplayServer.clipboard_set`), invokes `navigator.share` via `JavaScriptBridge` on Web builds when available, and supports native Android share sheet intent (`SharePlugin`) on Android builds.
+- **REQ-3.4 - Focus-Aware Active Timer & Wake Lock (`TimeManager`):**
+  - Tracks active gameplay seconds (`MM:SS`, or `HH:MM:SS` at `3600s+`).
+  - Automatically pauses when the app loses focus or backgrounds (`NOTIFICATION_APPLICATION_FOCUS_OUT`, `NOTIFICATION_WM_WINDOW_FOCUS_OUT`, `NOTIFICATION_APPLICATION_PAUSED`) or when modal overlays (Pause, Statistics, How to Play, Game Over) are open.
+  - Manages `DisplayServer.screen_set_keep_on(true/false)` during active focused play (guarded with `if DisplayServer.get_name() != "headless":` for headless test compatibility).
+
+---
+
+## 4. Visuals, 1930s Rubber-Hose Aesthetic & UI Layout
+
+### 4.1 Theme Palette & Typography
+- **REQ-4.1 - 1930s Rubber-Hose Monochrome Palette (`theme_1930s.tres` & `theme_constants.gd`):**
+  - **Primary Background:** `#121212` (`Color(0.0705882, 0.0705882, 0.0705882, 1)`) OLED-friendly dark charcoal (prevents OLED smearing and eye strain while matching boot splash and clear color).
+  - **Surface / Card Fill:** `#0e0e10` deep ink panels and `#1c1c1e` normal interactive button/tile surfaces (`#2c2c30` hover, `#0e0e10` pressed).
+  - **Borders & Foreground Ink:** Crisp `#FFFFFF` solid white rounded borders (`2px` buttons/tiles with `8px` corner radius; `3px` modal cards with `12px` corner radius) and `#FFFFFF` typography.
+  - **Strictly Reserved Functional Chromatic Accents:** Chromatic color is prohibited in general chrome and menus, and reserved strictly for gameplay feedback:
+    - **Active `2x Letter` Slot Highlight:** Warm vintage gold/amber (`#d4a017` / `#f59e0b`) border and `2x` badge.
+    - **Valid Word / Full Clear Feedback:** Flat vintage green (`#538d4e`).
+    - **Invalid Word / Discard Warning Feedback:** Flat vintage red (`#b53b3b` / `Color(0.83, 0.18, 0.18)`).
+    - **Swap Selection Highlight:** Flat orange (`#f57c00` / `Color(0.96, 0.49, 0.0)`).
+- **REQ-4.2 - Bundled Font Stack & Web/HTML5 Symbol Fallbacks:**
+  - Browser WASM exports cannot access OS system fonts. All themes and custom fonts must retain `res://assets/fonts/NotoSansSymbols-Regular.ttf` and `res://assets/fonts/DejaVuSans.ttf` in their `FontVariation` `fallbacks` array (building on `res://resources/default_font.tres`).
+  - Every Unicode symbol used across buttons and badges (`☰`, `✕`, `▸`, `▾`, `★`, `↺`, `↻`, `⌫`, `▶`, `→`, `<`, `||`) must be verified via `font.has_char(ord(ch))` in automated unit tests.
+
+### 4.2 Mascot & Iconography
+- **REQ-4.3 - 1930s Mascot Integration:**
+  - A custom 1930s rubber-hose monochrome cartoon mascot (pie-eyes, white cartoon gloves, chunky letter tiles, ink-black and white palette) appears across:
+    1. **Boot Splash (`game/project.godot`):** `#121212` background showing only `res://assets/icons/icon.png` (no text or version overlays).
+    2. **Application & Adaptive Launcher Icons:** `res://assets/icons/icon.png` (`512x512`), `res://assets/icons/icon_foreground.png` (`432x432` transparent foreground), and `res://assets/icons/icon_background.png` (`432x432` solid `#121212` background).
+    3. **Main Menu Centerpiece:** Static, crisp `TextureRect` above the game title.
+    4. **Pause Overlay & Game Over Modal:** Mascot vignette illustration inside the modal cards.
+
+### 4.3 Portrait Layout & Screen Specifications
+- **REQ-4.4 - Responsive Portrait Layout & Safe Areas:**
+  - Logical viewport: `720x1280` portrait (`window/handheld/orientation=1`, `window/stretch/mode="canvas_items"`, `window/stretch/aspect="expand"`).
+  - Top-level screens apply runtime cutout and gesture-bar insets from `DisplayServer.get_display_safe_area()` on `_ready()` and `NOTIFICATION_RESIZED` (`SafeAreaLayout`), with `screen/immersive_mode=false` in `game/export_presets.cfg`.
+- **REQ-4.5 - Main Menu Screen (`res://scenes/main_menu.tscn`):**
+  - Displays 1930s mascot, `FIVE LETTER DRAW` title, primary mode buttons (**Daily Bag** with Resume / Completed UTC countdown state, and **Free Play** with dynamic `Resume Free Play` label when an active save exists), a `2px` white `HSeparator`, and secondary utility buttons (**Statistics**, **How to Play**, **Credits**).
+- **REQ-4.6 - Gameplay Screen (`res://scenes/gameplay_screen.tscn`):**
+  - Single vertical `ContentMargin -> VBoxContainer` authority preventing overlap across `16:9` through `21:9` phones and `4:3` tablets:
+    1. **Top Header:** Back button (`<`, flushes save and returns to Main Menu), Mode/UTC Date title, Active Timer (`MM:SS`), and Pause (`||`) / Stats button.
+    2. **Score & Bag HUD Bar:** Current Score, Remaining Bag Tiles (`Bag: NN`), Words Built (`W/20`), and recent/best word pill.
+    3. **Persistent Toast Slot:** Fixed-height `ToastOverlay` (`visible = true`, `modulate.a = 0.0` when idle) for feedback messages (`"Not in word list"`, `"+24 pts!"`, `"Swapped tile"`, `"Full Bag Clear!"`) with zero vertical layout jitter.
+    4. **5-Slot Word Stage:** 5 large square letter slots with letter glyph, corner point value, and rotating `2x` badge on the active multiplier slot.
+    5. **12-Tile Rack (`3x4` Grid):** Thumb-friendly chunky 1930s letter tiles showing uppercase letter and corner point value (`1`..`10`).
+    6. **Tactical Action Controls:** Ergonomic touch buttons (`>= 56px` height) for **Submit Word**, **Backspace / Clear**, **Shuffle**, **Swap (`3`)**, **Discard**, and **Finish Run**.
+- **REQ-4.7 - Pause Overlay (`res://scenes/pause_overlay.tscn`):**
+  - Opaque `#121212` overlay hiding the rack and staged tiles while paused so the timer cannot be exploited, displaying mascot art, `PAUSED` title, **Resume (`▶`)**, and **Main Menu**.
+- **REQ-4.8 - Game Over / Run Summary Modal (`res://scenes/game_over_modal.tscn`):**
+  - Displays run completion title (`"FULL BAG CLEAR!"` or `"RUN COMPLETE"`), mascot graphic, Final Score, Words Built (`X/20`), Best Single Word (`WORD (+NN)`), Elapsed Active Time, scrollable or compact Top Words summary, and mode-appropriate actions (**Share Results** in Daily Bag, **Play Again** in Free Play, **Statistics**, and **Main Menu**).
+- **REQ-4.9 - Full-Screen Opaque Statistics Screen (`res://scenes/statistics_screen.tscn`):**
+  - 100% opaque `#121212` full-viewport backdrop (`MOUSE_FILTER_STOP`) completely concealing underlying menu or gameplay screens.
+  - Connected 1930s `TabContainer` switching cleanly between **Daily Bag** and **Free Play** tabs.
+  - Displays 6 core whole-number metrics per mode in a clean multi-row card grid:
+    1. **Games Played** (integer)
+    2. **Best Score** (integer)
+    3. **Average Score** (rounded integer; `0` when 0 games played)
+    4. **Best Single Word** (`WORD (NN)` or `"---"` when none recorded)
+    5. **Total Words Built** (integer)
+    6. **Full Bag Clears** (integer count of 100-tile / 20-word clears)
+- **REQ-4.10 - How to Play Modal (`res://scenes/how_to_play_modal.tscn`):**
+  - Responsive full-viewport 1930s card using `RulesTextScaler` dynamic shrink-to-fit typography (`scroll_active = false`) covering the 100-tile bag & 12-tile rack, standard 5-letter words (repeating letters allowed), `+10` word bonus + rotating `2x Letter` slot, Swap (`3` charges, keeps Full Clear alive) vs. Discard (unlimited, forfeits Full Clear), and Daily Bag vs. Free Play rules.
+- **REQ-4.11 - Credits Modal (`res://scenes/credits_modal.tscn`):**
+  - 1930s card presenting 3 horizontal attribution rows with `144x144` circular monochrome badges and `web_icon.png` browser-launch buttons (`OS.shell_open()`, no raw URL strings printed in labels):
+    1. **Open Game Stack:** `res://assets/icons/OpenGameStackMonoChrome.png`, `"Developed by Open Game Stack"`, `https://opengamestack.org/`
+    2. **Audrain Entertainment:** `res://assets/icons/AudrainEntertainment.png`, `"Published by Audrain Entertainment"`, `https://audrain.games/`
+    3. **GitHub Open Source:** `res://assets/icons/github_icon.png`, `"Five Letter Draw is an open-source game hosted on GitHub"`, `https://github.com/OpenGameStack-Games/FiveLetterDraw`
+
+---
+
+## 5. Data & Persistence (`user://`)
+
+- **REQ-5.1 - Atomic Mid-Run Session Auto-Save (`SaveManager`):**
+  - Separate save slots for Daily Bag (`user://saves/save_daily.json`) and Free Play (`user://saves/save_freeplay.json`).
+  - Uses atomic write-and-rename (`write` to `.tmp` file, close, then `DirAccess.rename_absolute`) so crashes or OS process termination never corrupt save files.
+  - Serializes complete deterministic session state:
+    - `schema_version` (`int`)
+    - `mode` (`"daily"` or `"free_play"`)
+    - `utc_date` (`"YYYY-MM-DD"`, used to validate Daily Bag rollover)
+    - `rng_seed` / `rng_state` (`int`)
+    - `bag_tiles` (`Array` of remaining tile entries in exact draw order)
+    - `rack_tiles` (`Array` of 12 rack slot states)
+    - `staged_tiles` (`Array` of 5 Word Stage slot states and origin rack indices)
+    - `score` (`int`)
+    - `word_history` (`Array` of `{ "word": String, "score": int, "bonus_slot": int }`)
+    - `active_2x_slot` (`int`, `0..4`)
+    - `swaps_remaining` (`int`, `0..3`)
+    - `discards_used` (`int`)
+    - `elapsed_seconds` (`int`)
+    - `status` (`"IN_PROGRESS"` or `"COMPLETED"`)
+  - Automatically flushes on every gameplay mutation (stage/unstage, submit word, swap, discard, shuffle, finish) and on `NOTIFICATION_APPLICATION_FOCUS_OUT`, `NOTIFICATION_APPLICATION_PAUSED`, `NOTIFICATION_WM_WINDOW_FOCUS_OUT`, and `NOTIFICATION_WM_CLOSE_REQUEST`.
+- **REQ-5.2 - Lifetime Mode Statistics (`StatsManager`):**
+  - Persisted to `user://stats.json` with segregated `"daily"` and `"free_play"` dictionaries.
+  - Enforces strict `int()` conversion when loading JSON numbers so floating-point formatting (`12.0`) never leaks into UI labels.
+- **REQ-5.3 - Daily Completion Ledger (`DailyManager`):**
+  - Persisted to `user://daily_records.json` keyed by UTC date (`YYYY-MM-DD`) storing final score, words built, best word, full clear boolean, and active time for Daily lockout and summary review.
+
+---
+
+## 6. Platform Specifics, Export & CI/CD
+
+- **REQ-6.1 - Renderer & Mobile Power Efficiency:**
+  - `renderer/rendering_method="gl_compatibility"` and `renderer/rendering_method.mobile="gl_compatibility"` for broad Android OpenGL ES 3.0 and WebGL 2.0 compatibility.
+  - `window/vsync/vsync_mode=1` enabled to cap mobile frame pacing and prevent battery drain/thermal throttling.
+  - `window/touchscreen/emulate_touch_from_mouse=true` for unified desktop, web, and mobile pointer testing.
+- **REQ-6.2 - Export Resource Packaging (`game/export_presets.cfg`):**
+  - Both `Android` (`preset.0`) and `Web` (`preset.1`) must include `*.ttf, *.txt, *.json` in `include_filter` so bundled fallback fonts and `res://assets/words/words.txt` are packaged reliably under `export_filter="all_resources"`.
+- **REQ-6.3 - Android 16 KiB Page Alignment, Symbols & Secrets Security:**
+  - Exported as an Android App Bundle (`.aab`) with `min_sdk=24`, `target_sdk=36`, and `gradle_build/export_debug_symbols=true`.
+  - Validated in CI via `scripts/validate_android_16kb.py` (16 KiB ELF `PT_LOAD` alignment and `bundletool` + `zipalign -c -P 16 -v 4` check).
+  - Release artifacts publish `.aab`, `*-native-debug-symbols.zip`, and R8/ProGuard `mapping.txt`.
+  - Optional automated Google Play deployment workflow (`.github/workflows/play_release.yml`) targets `packageName: com.AudrainEntertainment.FiveLetter`.
+  - **Zero Keystores in Git:** Production signing keys and service account credentials are NEVER stored in the repository; they are injected exclusively via GitHub Actions Secrets (`KEYSTORE_BASE64`, `KEYSTORE_ALIAS` / `KEY_ALIAS`, `KEYSTORE_PASSWORD`, `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`).
+- **REQ-6.4 - Web Export & Itch.io Deployment:**
+  - Tag pushes (`v*`) build `game/export/web/index.html`, upload `Web-Export.zip` to GitHub Releases, and deploy via Butler to Itch.io when `BUTLER_API_KEY`, `ITCH_USERNAME`, and `ITCH_GAME` secrets are configured.
+
+---
+
+## 7. Asset Management and Git Storage
+
+- **Template & Core Runtime Assets in Git:** Starter fonts (`game/assets/fonts/DejaVuSans.ttf`, `game/assets/fonts/NotoSansSymbols-Regular.ttf`), core icons (`game/assets/icons/`), and the plain-text word dictionary (`game/assets/words/words.txt`) are tracked directly in standard Git history so clones and headless CI runs work without LFS pointer failures.
+- **Large Binary Media via Git LFS:** Large user-added binary media (audio, high-res source archives, video, 3D assets) use Git LFS per `.gitattributes` (`git lfs install`).

@@ -1,6 +1,6 @@
 # AGENTS.md - AI Agent Operations & Engineering Guide
 
-Welcome to the **[Game Name]** repository, built on the **OpenGameStack (OGS) Godot AI Game Template**. This file is the primary operational manual for autonomous AI coding agents, subagents, and pair-programming assistants working in this repository.
+Welcome to the **Five Letter Draw** repository, built on the **OpenGameStack (OGS) Godot AI Game Template**. This file is the primary operational manual for autonomous AI coding agents, subagents, and pair-programming assistants working in this repository.
 
 ---
 
@@ -10,7 +10,7 @@ Welcome to the **[Game Name]** repository, built on the **OpenGameStack (OGS) Go
 - **Primary Language:** GDScript 2.0 (strict static typing required) and Python 3 (tooling, MCP client, and CI validation scripts).
 - **Renderer:** `gl_compatibility` (OpenGL ES 3.0 / WebGL 2.0) for cross-platform parity across Android mobile devices and Web/HTML5 browsers.
 - **Target Platforms:**
-  - **Android:** Portrait orientation (`720x1280` logical viewport), exported as an Android App Bundle (`.aab`) with 16 KiB native page alignment, ProGuard mappings, and native debug symbols.
+  - **Android:** Portrait orientation (`720x1280` logical viewport), exported as an Android App Bundle (`.aab`) using exact legacy package ID `com.AudrainEntertainment.FiveLetter` (mixed-case preserved for in-place Google Play v2.0 upgrade) with 16 KiB native page alignment, ProGuard mappings, and native debug symbols.
   - **Web (HTML5/WASM):** Exported to `game/export/web/index.html` and deployed to GitHub Releases and Itch.io via Butler.
 - **Runtime AI Inspection Bridge:** [`McpInteractionServer`](game/autoloads/mcp_interaction_server.gd) runs as an AutoLoad in debug builds on `127.0.0.1:9090` (configurable via `GODOT_MCP_PORT`), paired with the zero-dependency [`mcp_client.py`](mcp_client.py) CLI.
 
@@ -119,7 +119,7 @@ python mcp_client.py click 360 640
 python mcp_client.py key_press ENTER
 python mcp_client.py get_node_info /root/Node
 # 3. Stop the background Godot instance when finished to release Windows file locks:
-Stop-Process -Name "godot" -Force -ErrorAction SilentlyContinue
+Stop-Process -Name "Godot*" -Force -ErrorAction SilentlyContinue
 ```
 
 ---
@@ -140,11 +140,13 @@ Detailed engineering standards live in [`game/AGENTS.md`](game/AGENTS.md) and [`
 
 This repository uses structured multi-agent workflows defined under [`.agents/skills/`](.agents/skills/):
 
-- **[`issue-orchestration`](.agents/skills/issue-orchestration/SKILL.md):** Orchestrates `issue_creator`, `issue_resolver`, and `pr_reviewer` subagents sequentially (one subagent at a time, one task per subagent).
+- **[`issue-orchestration`](.agents/skills/issue-orchestration/SKILL.md):** Orchestrates `issue_creator`, `issue_resolver`, and `pr_reviewer` subagents sequentially (one subagent at a time, strictly one single issue or PR per subagent invocation, including `issue_creator`).
+  - **Gate 0 (Before Issue Creation):** Never invoke `issue_creator` immediately on a raw user prompt. First enforce the `<= 30`-minute issue sizing standard (`1` to `2` tightly coupled scripts/autoloads for `Core`/`Data`; `1` primary screen or `1` to `2` compact modals/widgets for `UI` issues requiring MCP Visual QA), present an expanded issue proposal (plus any clarifying questions), and obtain explicit user agreement before starting `issue_creator`.
   - **Gate 1 (After Issue Creation):** Never automatically resolve a newly created issue. Stop and ask the user whether to log another issue or start resolving open issues.
   - **Gate 2 (Before Issue Resolution):** Never invoke `issue_resolver` without explicit user authorization in the current turn.
-  - **Role Separation:** `issue_resolver` works in an isolated worktree (`.worktrees/issue-<number>`), runs tests, performs visual QA, opens the PR with handoff notes, and stops without modifying `documents/` or merging. `pr_reviewer` verifies tests, updates `documents/requirements.md`, `documents/manual_testing.md`, and `README.md`, removes the worktree, and merges the PR via `gh pr merge <id> --merge --delete-branch`.
+  - **Continuous Liveness & Resolver Timebox (30 / 90 Minutes):** Re-arm the 10-minute (`600s`) liveness timer after every intermediate subagent update. Track cumulative `issue_resolver` execution time: at **30 minutes** without an opened PR, inspect the transcript and `.worktrees/issue-<N>` progress (if oversized, stop the subagent while keeping `.worktrees/issue-<N>` intact and pause to align with the user; if technical approach only, allow at most 2 course corrections, `3 x 30 = 90` minutes). At **90 minutes total**, immediately stop the subagent (preserving `.worktrees/issue-<N>`) and pause for user discussion.
+  - **Role Separation:** `issue_resolver` works in an isolated worktree (`.worktrees/issue-<number>`), runs Godot and Python tests, performs visual QA, opens the PR with handoff notes, and stops without modifying `documents/` or merging. `pr_reviewer` verifies tests and visual QA, updates `documents/requirements.md`, `documents/manual_testing.md`, and `README.md`, removes the worktree, and merges the PR via `gh pr merge <id> --merge --delete-branch`.
 - **[`release-management`](.agents/skills/release-management/SKILL.md):** Orchestrates `release_manager` to bump versions, create a draft GitHub release, push the `v<VERSION>` tag to trigger Android and Web CI workflows, monitor both runs to completion, and publish the release.
   - **Gate 3 (Before Release):** Never run the release pipeline without explicit user instruction.
 - **[`mcp-visual-qa`](.agents/skills/mcp-visual-qa/SKILL.md):** Step-by-step guide for interactive visual inspection and UI verification using `McpInteractionServer` and `mcp_client.py`.
-- **[`project-bootstrap`](.agents/skills/project-bootstrap/SKILL.md):** Step-by-step guide for renaming `[Game Name]` and `com.example.game` when initializing a new game from this template.
+- **[`project-bootstrap`](.agents/skills/project-bootstrap/SKILL.md):** Step-by-step guide used to initialize project metadata and core requirements from the OGS template.

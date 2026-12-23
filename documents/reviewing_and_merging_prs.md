@@ -1,6 +1,6 @@
 # Pull Request Review, Documentation & Merge Standards
 
-This document establishes the official standards and workflow for reviewing, documenting, and merging Pull Requests in the **[Game Name]** repository, whether handled by a human developer or an autonomous agent.
+This document establishes the official standards and workflow for reviewing, documenting, and merging Pull Requests in the **Five Letter Draw** repository, whether handled by a human developer or an autonomous agent.
 
 ---
 
@@ -76,6 +76,7 @@ Against the feature worktree (`<worktree_path>`), run the headless Godot asset i
 ```powershell
 godot --headless --editor --quit --path <worktree_path>/game
 godot --headless --path <worktree_path>/game -s res://tests/test_runner.gd
+python -m unittest discover -s <worktree_path>/scripts -p "test_*.py" -v
 ```
 
 ---
@@ -118,7 +119,7 @@ Once all acceptance criteria are met, automated tests pass, and documentation is
 Before calling `gh pr merge --delete-branch`, you **must** remove the worktree holding the feature branch (otherwise Git refuses to delete a branch checked out in an active worktree, and Windows locks `.godot/` if Godot is running):
 ```powershell
 # Kill any background Godot instances to release Windows file locks
-Stop-Process -Name "godot" -Force -ErrorAction SilentlyContinue
+Stop-Process -Name "Godot*" -Force -ErrorAction SilentlyContinue
 
 # Remove the worktree holding the feature branch and prune stale metadata
 git worktree remove <worktree_path> --force

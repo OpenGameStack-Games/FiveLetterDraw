@@ -1,11 +1,15 @@
-# [Game Name] - Godot AI Template
+# Five Letter Draw
 
-An AI-first Godot 4.7.2 project template featuring built-in CI/CD pipelines, strict documentation standards, and automated agent orchestration.
+An open-source 1930s-styled Godot 4.7.2 word game where you draw from a 100-tile bag to craft high-scoring 5-letter words. Built as an **OpenGameStack (OGS)** project and v2.0 remake of *Five Letter Word Game* (`com.AudrainEntertainment.FiveLetter`), featuring Daily Bag and Free Play modes, strict static typing, and automated CI/CD pipelines.
 
 ## Getting Started
-1. Click **Use this template** to create a new repository.
+1. Clone this repository (`https://github.com/OpenGameStack-Games/FiveLetterDraw`).
 2. Ensure you have Godot 4.7.2 installed and add the directory containing the executable to your system's `PATH` environment variable. Make sure the executable is named `godot` (or `godot.exe` / `godot.bat` on Windows) so the command line can find it.
-3. Ask your AI Agent to run the [`project-bootstrap`](.agents/skills/project-bootstrap/SKILL.md) skill to rename `[Game Name]` and `com.example.game` and set up your initial game requirements!
+3. Run the headless asset import and automated test suite:
+   ```powershell
+   godot --headless --editor --quit --path game
+   godot --headless --path game -s res://tests/test_runner.gd
+   ```
 
 ## AI Agent Architecture (`AGENTS.md` & `.agents/`)
 This repository is structured for autonomous and pair-programming AI agents:

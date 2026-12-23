@@ -1,6 +1,6 @@
 # GitHub Issue Creation Standard & Guidelines
 
-This document outlines the standard specifications, structure, and workflow for creating GitHub issues for the **[Game Name]** project. Adhering to these standards ensures that any contributor, whether a human developer or an autonomous agent, can pick up an issue, understand the context and requirements without ambiguity, implement the change, and properly verify their work.
+This document outlines the standard specifications, structure, and workflow for creating GitHub issues for the **Five Letter Draw** project. Adhering to these standards ensures that any contributor, whether a human developer or an autonomous agent, can pick up an issue, understand the context and requirements without ambiguity, implement the change, and properly verify their work.
 
 ---
 
@@ -9,14 +9,22 @@ This document outlines the standard specifications, structure, and workflow for 
 Every issue created in this repository must meet the following criteria:
 1. **Self-Contained & Actionable:** Provide all necessary context, architectural decisions, and acceptance criteria. A contributor should never have to guess design intent or look for unlinked resources.
 2. **Clear Boundaries:** Group requirements logically by affected components (e.g., UI, Core Logic, AutoLoads, Tests, Documentation).
-3. **Traceability:** Explicitly list any dependencies and note which documentation files need to be synchronized as part of the implementation.
-4. **No Duplicates:** Always search open and closed issues (`gh issue list --state all`) before submitting a new issue.
+3. **Traceability:** Explicitly list any dependencies (`Depends on #<issue_number>`) and note which documentation files need to be synchronized as part of the implementation.
+4. **No Duplicates:** Always search open and closed issues (`gh issue list --state all --limit 100 --json number,title,state`) before submitting a new issue.
+5. **Writing Style (No Em-Dashes or En-Dashes):** Never use em-dashes or parenthetical en-dashes in issue titles, descriptions, comments, or documentation.
+6. **One Issue Per Subagent Invocation:** Each `issue_creator` subagent invocation must create **exactly one** GitHub issue so the subagent focuses 100% of its context window on a single self-contained specification.
+7. **Pre-Creation Specification & User Alignment (Gate 0):** Never invoke `issue_creator` immediately on a raw user prompt. First inspect relevant files, validate `<= 30`-minute issue sizing (Item 8 below), present a robust expanded proposal (title, problem & context, affected files, acceptance criteria, and any clarifying questions), and get explicit user agreement before creating the GitHub issue.
+8. **`<= 30`-Minute Issue Sizing Standard (Gate 0):** Scope every proposed issue so an `issue_resolver` can complete implementation, headless Godot + Python unit tests, MCP Visual QA (for UI changes), and PR creation within **`<= 30` minutes**:
+   - **Core & Data Logic (`Core -`, `Data -`):** Cap at **`1` to `2` tightly coupled scripts/autoloads + their unit test suite** per issue.
+   - **UI Screens & Widgets (`UI -` requiring scene tests + live MCP Visual QA):** Cap at **`1` primary screen or `1` to `2` compact modal/widget components** per issue.
+   - **Assets, Datasets & CI (`Core -`, `UI -`, `CI -`):** Separate dataset/asset curation or CI workflow configuration from multi-screen UI wiring.
+   - **Decomposition:** When a request exceeds these caps, split it at Gate 0 into sequential, dependency-ordered issues (`**Depends on #<issue_number>**`) before invoking `issue_creator`.
 
 ---
 
 ## 2. Standard Issue Structure
 
-All issues filed in [Game Name] must follow this standardized layout. When creating an issue on GitHub, use one of the predefined templates in `.github/ISSUE_TEMPLATE/`:
+All issues filed in Five Letter Draw must follow this standardized layout. When creating an issue on GitHub, use one of the predefined templates in `.github/ISSUE_TEMPLATE/`:
 * **Bug Report (`.github/ISSUE_TEMPLATE/bug_report.md`):** For defects, unexpected behavior, logic bugs, or UI glitches. Pre-labeled with `bug`.
 * **Feature Request (`.github/ISSUE_TEMPLATE/feature_request.md`):** For new gameplay mechanics, visual enhancements, or architectural improvements. Pre-labeled with `enhancement`.
 
@@ -66,6 +74,7 @@ Titles must be concise and use standard prefixes to indicate the area of the cod
 - `UI - <Action/Description>` (e.g., `UI - Add Safe-Area Top Margin to Main Menu Header`)
 - `Core - <Action/Description>` (e.g., `Core - Implement Deterministic Turn State Machine`)
 - `Data - <Action/Description>` (e.g., `Data - Persist Player Settings in user://settings.cfg`)
+- `CI - <Action/Description>` (e.g., `CI - Add Google Play Release Workflow`)
 - `Docs - <Action/Description>` (e.g., `Docs - Document Scene Hierarchy in Requirements`)
 
 Conventional commits format (`feat:`, `fix:`, `refactor:`, `docs:`) is also acceptable.
@@ -94,15 +103,14 @@ Before publishing an issue via GitHub:
 
 Contributors and agents can create issues directly from the command line using the GitHub CLI (`gh`).
 
-### Option A: Using `--body-file` (Recommended for Agents)
-Write the formatted markdown body to a temporary file (`issue_body.tmp.md`) using the agent's native `write_file` tool to avoid PowerShell string-escaping issues, then run:
+### Creating a Single Issue via `--body-file` (Required for Agents)
+Write the formatted markdown body to a temporary UTF-8 file (`issue_body.tmp.md`) using the agent's native `write_file` tool to avoid PowerShell string-escaping issues, create **one** issue, and immediately clean up the file:
 ```powershell
+gh issue list --state all --limit 100 --json number,title,state
 gh issue create --title "UI - Add Pause Overlay Modal" --body-file issue_body.tmp.md --label "enhancement"
 Remove-Item -Path issue_body.tmp.md -Force -ErrorAction SilentlyContinue
 ```
-
-### Option B: Scripted Batch Creation
-When creating multiple issues in a batch, write all issue bodies and `gh issue create` commands into a single temporary PowerShell script (`tmp_create_issues.ps1`) and run it once so the user only needs to approve a single command execution.
+Each `issue_creator` subagent invocation must create **only one issue** (never batch multiple issues into a single subagent run or multi-issue script). When multiple agreed issues need to be logged, the orchestrator spawns a dedicated `issue_creator` subagent sequentially for each issue, tearing down each subagent before invoking the next and passing newly created issue numbers forward for `Depends on #<number>` links.
 
 ---
 
