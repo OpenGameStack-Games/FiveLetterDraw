@@ -20,9 +20,7 @@ var _word_bank: Node = null
 
 
 func _ready() -> void:
-	if _word_bank == null:
-		_word_bank = _lookup_root_word_bank()
-	if _word_bank == null:
+	if _resolve_word_bank() == null:
 		push_warning("GameManager: /root/WordBank was not found during _ready().")
 
 
@@ -120,16 +118,31 @@ func _detach_session(session: GameSession) -> void:
 func _resolve_word_bank() -> Node:
 	if _word_bank != null and is_instance_valid(_word_bank) and _word_bank.has_method("is_valid_word"):
 		return _word_bank
-	return _lookup_root_word_bank()
+	return _lookup_autoload("WordBank", "is_valid_word")
 
 
-func _lookup_root_word_bank() -> Node:
+func _lookup_autoload(node_name: String, required_method: String) -> Node:
+	if is_inside_tree():
+		var direct: Node = get_node_or_null("/root/" + node_name)
+		if direct != null and direct.has_method(required_method):
+			return direct
+
 	var main_loop: MainLoop = Engine.get_main_loop()
 	if main_loop is SceneTree:
 		var tree: SceneTree = main_loop as SceneTree
-		var candidate: Node = tree.root.get_node_or_null("WordBank")
-		if candidate != null and candidate.has_method("is_valid_word"):
+		var candidate: Node = tree.root.get_node_or_null(node_name)
+		if candidate != null and candidate.has_method(required_method):
 			return candidate
+
+	# During SceneTree._init() headless tests, Engine.get_main_loop() is null and
+	# is_inside_tree() is false even after root.add_child(). Checking an unparented
+	# root Window sibling keeps dynamic lookup accurate without leaking into sub-windows.
+	var parent_node: Node = get_parent()
+	if parent_node is Window and parent_node.get_parent() == null:
+		var sibling: Node = parent_node.get_node_or_null(node_name)
+		if sibling != null and sibling.has_method(required_method):
+			return sibling
+
 	return null
 
 
