@@ -84,11 +84,13 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
 
 ## 3. Game Modes, Time Tracking & Result Sharing
 
-- **REQ-3.1 - Daily Bag Mode (`DailyManager`):**
-  - Uses the system UTC date (`YYYY-MM-DD` via `Time.get_datetime_dict_from_system(true)`) to derive a deterministic 64-bit integer seed.
+- **REQ-3.1 - Daily Bag Mode (`DailyManagerAutoLoad` in `game/autoloads/daily_manager.gd`):**
+  - Registered as `DailyManager` under `[autoload]` in `game/project.godot` (using `DailyManagerAutoLoad` as `class_name` so headless unit tests can instantiate it without singleton identifier collisions).
+  - Uses the system UTC date (`YYYY-MM-DD` via `get_current_utc_date_string()` / `Time.get_datetime_dict_from_system(true)`, validated by `is_valid_utc_date_string()` including leap years) to derive a deterministic positive 64-bit integer seed (`1..2^63-1`) via `get_date_seed(date_str: String = "")` using namespaced SHA-256 (`HashingContext.HASH_SHA256` over `"FiveLetterDraw:DailyBag:" + date_str`, with an FNV-1a 64-bit fallback).
   - Generates the exact same initial 100-tile bag sequence for every player worldwide on that UTC day.
+  - **UTC Midnight Countdown:** Provides `get_seconds_until_next_utc_midnight()` (clamped `1..86400`), `compute_seconds_until_midnight()`, `get_formatted_countdown_to_next_utc()`, and `format_countdown()` (`HH:MM:SS`).
   - **Daily Lockout & Summary Review:** Once a player completes today's Daily Bag (via automatic completion or manual Finish Run), Daily Bag locks for the remainder of that UTC day. The Main Menu Daily Bag button displays `Daily Bag - Completed\n[Next in: HH:MM:SS]` updating live every second until UTC midnight (`00:00:00 UTC`). Tapping the completed button opens the completed Daily Bag summary review (with **Share Results** active and no duplicate stats recording).
-  - **UTC Midnight Rollover:** If an uncompleted in-progress Daily Bag save belongs to a previous UTC date (`saved_utc_date != current_utc_date`), it is discarded cleanly on launch/entry so a fresh bag for the new UTC day starts automatically.
+  - **UTC Midnight Rollover:** `purge_stale_daily_save(current_utc_date: String = "")` resolves injected or `/root/SaveManager` and clears any `"IN_PROGRESS"` Daily Bag save belonging to a previous UTC date (`saved_utc_date != current_utc_date`) on launch/entry while preserving current-day and `"COMPLETED"` saves.
 - **REQ-3.2 - Free Play Mode:**
   - Unlimited sandbox runs using a fresh random seed per run.
   - Completing a Free Play run clears `user://saves/save_freeplay.json` and allows immediate **Play Again** into a brand-new 100-tile bag.
@@ -152,8 +154,8 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
   - Displays run completion title (`"FULL BAG CLEAR!"` or `"RUN COMPLETE"`), mascot graphic, Final Score, Words Built (`X/20`), Best Single Word (`WORD (+NN)`), Elapsed Active Time, scrollable or compact Top Words summary, and mode-appropriate actions (**Share Results** in Daily Bag, **Play Again** in Free Play, **Statistics**, and **Main Menu**).
 - **REQ-4.9 - Full-Screen Opaque Statistics Screen (`res://scenes/statistics_screen.tscn`):**
   - 100% opaque `#121212` full-viewport backdrop (`MOUSE_FILTER_STOP`) completely concealing underlying menu or gameplay screens.
-  - Connected 1930s `TabContainer` switching cleanly between **Daily Bag** and **Free Play** tabs.
-  - Displays 6 core whole-number metrics per mode in a clean multi-row card grid:
+  - Connected 1930s `TabContainer` switching cleanly between **Daily Bag** and **Free Play** tabs, backed by segregated mode buckets from `StatsManager` (`StatsManagerAutoLoad`).
+  - Displays 6 core whole-number metrics per mode in a clean multi-row card grid (while `StatsManager` also tracks `total_score` and `best_word_score` internally):
     1. **Games Played** (integer)
     2. **Best Score** (integer)
     3. **Average Score** (rounded integer; `0` when 0 games played)
@@ -195,11 +197,17 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
     - `status` (`"IN_PROGRESS"` or `"COMPLETED"`)
     - `full_bag_cleared` (`bool`)
   - Automatically flushes on every gameplay mutation (stage/unstage, submit word, swap, discard, shuffle, finish) and on `NOTIFICATION_APPLICATION_FOCUS_OUT`, `NOTIFICATION_APPLICATION_PAUSED`, `NOTIFICATION_WM_WINDOW_FOCUS_OUT`, and `NOTIFICATION_WM_CLOSE_REQUEST`.
-- **REQ-5.2 - Lifetime Mode Statistics (`StatsManager`):**
-  - Persisted to `user://stats.json` with segregated `"daily"` and `"free_play"` dictionaries.
-  - Enforces strict `int()` conversion when loading JSON numbers so floating-point formatting (`12.0`) never leaks into UI labels.
-- **REQ-5.3 - Daily Completion Ledger (`DailyManager`):**
-  - Persisted to `user://daily_records.json` keyed by UTC date (`YYYY-MM-DD`) storing final score, words built, best word, full clear boolean, and active time for Daily lockout and summary review.
+- **REQ-5.2 - Lifetime Mode Statistics (`StatsManagerAutoLoad` in `game/autoloads/stats_manager.gd`):**
+  - Registered as `StatsManager` under `[autoload]` in `game/project.godot` (using `StatsManagerAutoLoad` as `class_name` for clean test instantiation), with configurable storage path via `set_stats_path()` defaulting to `user://stats.json`.
+  - Uses Windows-safe atomic write-flush-close-verify-rename persistence (`<target>.tmp`) and recovers cleanly from missing or corrupted JSON files.
+  - Persists segregated `"daily"` and `"free_play"` buckets tracking 8 keys per mode (`games_played`, `total_score`, `best_score`, `average_score` as rounded whole integer or `0` when `games_played == 0`, `best_word`, `best_word_score` cleared to `0` when `best_word` is empty, `total_words_built`, and `full_bag_clears`) plus a persisted `recorded_daily_dates` array (`has_recorded_daily()`, `get_recorded_daily_dates()`) preventing duplicate Daily Bag stats recording across summary reviews and restarts.
+  - Exposes `record_run()`, `get_mode_stats()`, `get_all_stats()`, `load_stats()`, and `stats_updated(mode, mode_stats)`, normalizing both nested `GameSession.build_run_summary()` `best_word` dictionaries (`{"word": String, "score": int, ...}`) and flat `best_word` / `best_word_score` summary dictionaries.
+  - Enforces strict `int()` conversion when loading JSON numbers so floating-point formatting (`12.0`) never leaks into runtime state or UI labels.
+- **REQ-5.3 - Daily Completion Ledger (`DailyManagerAutoLoad` in `game/autoloads/daily_manager.gd`):**
+  - Configurable ledger path via `set_ledger_path()` defaulting to `user://daily_records.json` and `SaveManager` injection via `set_save_manager()` (falling back to `/root/SaveManager`).
+  - Uses Windows-safe atomic write-flush-close-verify-rename persistence (`<target>.tmp`) keyed by validated UTC date (`YYYY-MM-DD`).
+  - Exposes `load_records()`, `is_daily_completed()`, `get_daily_record()` (deep copy), `mark_daily_completed()` (immutable once recorded for a UTC date, emitting `daily_completed(date_str, record)`), normalizing both nested `GameSession.build_run_summary()` `best_word` dictionaries (`{"word": String, "score": int, ...}`) and flat `best_word` / `best_word_score` records into `score`, `words_built` (representing `X/20`), `best_word`, `best_word_score`, `full_bag_cleared`, and `elapsed_seconds`.
+  - Enforces strict `int()` conversion when loading JSON numbers and safely skips invalid date keys or malformed entries on reload.
 
 ---
 
