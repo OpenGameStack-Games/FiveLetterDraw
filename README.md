@@ -2,6 +2,17 @@
 
 An open-source 1930s-styled Godot 4.7.2 word game where you draw from a 100-tile bag to craft high-scoring 5-letter words. Built as an **OpenGameStack (OGS)** project and v3.0 remake of *Five Letter Word Game* (`com.AudrainEntertainment.FiveLetter`), featuring Daily Bag and Free Play modes, strict static typing, and automated CI/CD pipelines.
 
+## Gameplay, Modes & Controls
+- **100-Tile Weighted Bag & `3x4` Rack:** Every run draws from a 100-tile Scrabble-style English bag (`1` to `10` points per tile, zero blanks, with the 2 traditional blanks replaced by `+1 E` and `+1 A`) onto a 12-tile `3x4` portrait rack above a 5-slot Word Stage.
+- **Broad 5-Letter Dictionary:** Uses a curated `8,555`-word English dictionary (`game/assets/words/words.txt`) allowing repeating letters, plurals, inflections, and reusing valid words within a run when you hold the tiles.
+- **Scoring & Rotating `2x` Bonus:** Each valid 5-letter word awards a `+10` word completion bonus plus the 5 tile values, with one rotating `2x Letter` slot (`Slot 1 -> 2 -> 3 -> 4 -> 5 -> 1`). Clearing all 100 tiles across 20 words with zero discards awards a `+100` Full Bag Clear bonus.
+- **Tactical Actions:**
+  - **Swap (`3` charges):** Returns a chosen tile to the bag, reshuffles, and draws a replacement while preserving the 100-tile count and Full Bag Clear eligibility.
+  - **Discard (unlimited):** Permanently trashes a chosen tile and draws a replacement, forfeiting the `+100` Full Bag Clear bonus.
+  - **Shuffle & Finish:** Shuffle rearranges unstaged rack tiles for free; Finish ends the run via a confirmation prompt.
+- **Daily Bag, Free Play & Auto-Save:** **Daily Bag** uses a shared UTC date seed (`YYYY-MM-DD`), locks after completion with a live `HH:MM:SS` UTC midnight countdown and spoiler-free sharing, and **Free Play** offers unlimited randomly seeded runs. Both modes atomically auto-save mid-run progress to `user://saves/`.
+- **Touch & Keyboard Controls:** Tap tiles to stage/unstage, or use `A-Z` to stage matching rack letters, `Backspace` to return the last staged tile, `Enter` to submit, and `Escape` to cancel Swap/Discard targeting or close modals.
+
 ## Getting Started
 1. Clone this repository (`https://github.com/OpenGameStack-Games/FiveLetterDraw`).
 2. Ensure you have Godot 4.7.2 installed and add the directory containing the executable to your system's `PATH` environment variable. Make sure the executable is named `godot` (or `godot.exe` / `godot.bat` on Windows) so the command line can find it.
@@ -30,9 +41,9 @@ To get started with OGS:
 3. The launcher will read `ogs_stack.json` and automatically download the correct Godot version and any other required tools for your team.
 
 ## AI Agent Integration (MCP)
-This template integrates the Model Context Protocol (MCP) to allow AI assistants (like Antigravity, Claude Desktop, or Cursor) to directly interact with the running game.
+Five Letter Draw integrates the Model Context Protocol (MCP) to allow AI assistants (like Antigravity, Claude Desktop, or Cursor) to inspect and interact with the running game.
 
-The `McpInteractionServer` is pre-registered as an AutoLoad (`res://autoloads/mcp_interaction_server.gd`). When you run your game in debug mode (`godot --path game`), it exposes a local TCP bridge on `127.0.0.1:9090` (automatically disabled in non-debug release exports and Web builds).
+The `McpInteractionServer` is pre-registered as an AutoLoad (`res://autoloads/mcp_interaction_server.gd`). When running Five Letter Draw in debug mode (`godot --path game`), it exposes a local TCP bridge on `127.0.0.1:9090` (automatically disabled in non-debug release exports and Web builds).
 
 ### Option A: Zero-Dependency Python Client (Recommended for Agents)
 A lightweight CLI script [`mcp_client.py`](mcp_client.py) is included in the project root. While the game is running, execute:
@@ -60,27 +71,28 @@ For assistant integration in Claude Desktop or IDEs:
    "mcpServers": {
      "godot": {
        "command": "node",
-       "args": ["/path/to/godot-mcp/build/index.js", "/path/to/your/game"]
+       "args": ["/path/to/godot-mcp/build/index.js", "/path/to/FiveLetterDraw/game"]
      }
    }
    ```
-4. Run your game! Your AI agent can now use the `screenshot` tool to visually inspect the game (which automatically saves a high-res snapshot to `res://agent_screenshot.png`), interact with UI elements, and execute runtime GDScript.
+4. Launch the game. Your AI agent can now capture high-res screenshots, inspect UI nodes, simulate clicks and key presses, and evaluate runtime GDScript.
 
 ## Cross-Platform Builds & CI/CD
-This template includes production-tested GitHub Actions workflows:
+Five Letter Draw includes four GitHub Actions workflows:
 - **Continuous Integration (`ci.yml`):** Automatically runs on every Pull Request and push to `main`. Executes Python unit tests, runs a headless Godot asset import pass, and runs the GDScript unit test suite (`res://tests/test_runner.gd`).
-- **Android Release (`android_release.yml`):** Automatically triggers on tag push (`v*`). Runs headless tests, validates 16 KiB page size compliance, builds an Android App Bundle (`.aab`) with ProGuard mappings and native debug symbols, signs the bundle, and publishes release assets.
-- **Web Release (`web_release.yml`):** Automatically builds an HTML5 Web export, attaches a zip archive to GitHub Releases, and supports automated deployment to Itch.io via Butler when `BUTLER_API_KEY`, `ITCH_USERNAME`, and `ITCH_GAME` secrets are configured.
-- **GL Compatibility Renderer:** Configured out of the box with `gl_compatibility` (OpenGL ES 3.0 / WebGL 2.0), guaranteeing optimal compatibility across Web/HTML5 exports and Android mobile hardware.
+- **Android Release (`android_release.yml`):** Triggers on tag push (`v*`) and `workflow_dispatch`. Runs headless tests, validates 16 KiB page alignment, builds `FiveLetterDraw.aab` with ProGuard mappings and native debug symbols, signs the bundle when `KEYSTORE_BASE64` is configured, uploads the `FiveLetterDraw-Android` workflow artifact, and publishes GitHub Release assets on `v*` tags.
+- **Google Play Release (`play_release.yml`):** Triggers on tag push (`v*`) and `workflow_dispatch` (with a `track` choice of `internal`, `alpha`, `beta`, or `production`, defaulting to `production`). Runs with least-privilege `contents: read` permissions, validates 16 KiB alignment, and when `KEYSTORE_BASE64` and `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` secrets are configured, signs and uploads `FiveLetterDraw.aab` with `mapping.txt` to Google Play (`com.AudrainEntertainment.FiveLetter`). Omits GitHub Release asset uploads so `android_release.yml` remains the single owner.
+- **Web Release (`web_release.yml`):** Automatically builds an HTML5 Web export, attaches `Web-Export.zip` to GitHub Releases, and supports automated deployment to Itch.io via Butler when `BUTLER_API_KEY`, `ITCH_USERNAME`, and `ITCH_GAME` secrets are configured.
+- **GL Compatibility Renderer:** Configured with `gl_compatibility` (OpenGL ES 3.0 / WebGL 2.0), ensuring consistent rendering across Web/HTML5 exports and Android devices.
 
 ## Git LFS and Starter Assets
-This template uses a hybrid approach for binary asset management to guarantee seamless repository instantiation via GitHub's "Use this template" feature:
-- **Starter Assets (Committed Directly to Git):** Prepackaged template starter assets in `game/assets/fonts/` and `game/assets/icons/` are committed directly to standard Git history. Because GitHub template instantiation copies repository commits without Git LFS storage objects, keeping starter fonts and icons in Git prevents HTTP 404 pointer errors and allows newly generated repositories to clone, import, and test immediately without special LFS setup.
-- **User-Added Binary Assets (Tracked via Git LFS):** User-added binary media (large audio files, 3D models, videos, texture archives, and compiled libraries) are tracked via [Git Large File Storage (LFS)](https://git-lfs.com/) using wildcard rules in `.gitattributes`.
+Five Letter Draw uses a hybrid approach for binary and runtime asset management so clones and headless CI runs succeed without special setup:
+- **Core Assets (Committed Directly to Git):** Starter fonts in `game/assets/fonts/`, icons in `game/assets/icons/`, and the runtime word list `game/assets/words/words.txt` (enforced to LF line endings in `.gitattributes`) are committed directly to standard Git history. Keeping these assets in Git prevents HTTP 404 pointer errors and allows contributors to clone, import, and test immediately without LFS storage downloads.
+- **Large Binary Media (Tracked via Git LFS):** Additional large binary media (audio files, 3D models, videos, texture archives, and compiled libraries) are tracked via [Git Large File Storage (LFS)](https://git-lfs.com/) using wildcard rules in `.gitattributes`.
 
-To ensure your new binary assets are tracked correctly:
+To ensure any newly added binary media is tracked correctly:
 1. Ensure Git LFS is installed on your machine (`git lfs install`).
-2. The provided `.gitattributes` file will automatically handle LFS tracking for standard game asset extensions while preserving starter asset exemptions.
+2. The `.gitattributes` file handles LFS tracking for large media extensions while preserving direct Git tracking for fonts, icons, and word lists.
 
 
 ## License & Acknowledgments
