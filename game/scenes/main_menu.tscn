@@ -6,6 +6,8 @@
 [ext_resource type="Texture2D" path="res://assets/icons/icon.png" id="4_mascot"]
 [ext_resource type="FontFile" path="res://assets/fonts/DejaVuSans.ttf" id="5_dejavu"]
 [ext_resource type="FontFile" path="res://assets/fonts/NotoSansSymbols-Regular.ttf" id="6_symbols"]
+[ext_resource type="PackedScene" path="res://scenes/how_to_play_modal.tscn" id="7_how_to_play"]
+[ext_resource type="PackedScene" path="res://scenes/credits_modal.tscn" id="8_credits"]
 
 [sub_resource type="FontVariation" id="FontVariation_title_bold"]
 base_font = ExtResource("5_dejavu")
@@ -117,3 +119,11 @@ text = "Credits"
 [node name="CountdownTimer" type="Timer" parent="."]
 wait_time = 1.0
 one_shot = false
+
+[node name="HowToPlayModal" parent="." instance=ExtResource("7_how_to_play")]
+visible = false
+layout_mode = 1
+
+[node name="CreditsModal" parent="." instance=ExtResource("8_credits")]
+visible = false
+layout_mode = 1

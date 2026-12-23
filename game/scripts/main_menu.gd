@@ -313,7 +313,14 @@ func _open_overlay_if_exists(scene_path: String, overlay_name: String) -> void:
 	if not ResourceLoader.exists(scene_path):
 		print_debug("MainMenu: Overlay scene '%s' is not yet present; skipping open." % scene_path)
 		return
-	if get_node_or_null(overlay_name) != null:
+	_close_other_menu_modals(overlay_name)
+	var existing: Node = get_node_or_null(overlay_name)
+	if existing != null:
+		move_child(existing, get_child_count() - 1)
+		if existing.has_method("open_modal"):
+			existing.call("open_modal")
+		elif existing is CanvasItem:
+			(existing as CanvasItem).visible = true
 		return
 	var packed: PackedScene = load(scene_path) as PackedScene
 	if packed == null:
@@ -325,6 +332,23 @@ func _open_overlay_if_exists(scene_path: String, overlay_name: String) -> void:
 		return
 	instance.name = overlay_name
 	add_child(instance)
+	if instance.has_method("open_modal"):
+		instance.call("open_modal")
+	elif instance is CanvasItem:
+		(instance as CanvasItem).visible = true
+
+
+func _close_other_menu_modals(active_name: String) -> void:
+	for modal_name: String in ["HowToPlayModal", "CreditsModal"]:
+		if modal_name == active_name:
+			continue
+		var sibling: Node = get_node_or_null(modal_name)
+		if sibling == null:
+			continue
+		if sibling.has_method("close_modal"):
+			sibling.call("close_modal")
+		elif sibling is CanvasItem:
+			(sibling as CanvasItem).visible = false
 
 
 func _resolve_daily_manager() -> Node:

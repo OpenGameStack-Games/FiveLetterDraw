@@ -1,0 +1,268 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://resources/theme_1930s.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/credits_modal.gd" id="2_script"]
+[ext_resource type="Script" path="res://scripts/safe_area_layout.gd" id="3_safe_area"]
+[ext_resource type="FontFile" path="res://assets/fonts/DejaVuSans.ttf" id="4_dejavu"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansSymbols-Regular.ttf" id="5_symbols"]
+[ext_resource type="Texture2D" path="res://assets/icons/OpenGameStackMonoChrome.png" id="6_ogs"]
+[ext_resource type="Texture2D" path="res://assets/icons/AudrainEntertainment.png" id="7_audrain"]
+[ext_resource type="Texture2D" path="res://assets/icons/github_icon.png" id="8_github"]
+[ext_resource type="Texture2D" path="res://assets/icons/web_icon.png" id="9_web"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal_card"]
+content_margin_left = 24.0
+content_margin_top = 24.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+bg_color = Color(0.05490196, 0.05490196, 0.0627451, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="FontVariation" id="FontVariation_title_bold"]
+base_font = ExtResource("4_dejavu")
+fallbacks = Array[Font]([ExtResource("5_symbols"), ExtResource("4_dejavu")])
+variation_embolden = 0.45
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_web_btn_normal"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_web_btn_hover"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.8627451, 0.8627451, 0.8627451, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_web_btn_pressed"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.7019608, 0.7019608, 0.7019608, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="CreditsModal" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 0
+color = Color(0.0705882, 0.0705882, 0.0705882, 0.94)
+
+[node name="SafeAreaLayout" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 48
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 48
+script = ExtResource("3_safe_area")
+base_margin_left = 24
+base_margin_top = 48
+base_margin_right = 24
+base_margin_bottom = 48
+
+[node name="CardPanel" type="PanelContainer" parent="SafeAreaLayout"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal_card")
+
+[node name="ContentVBox" type="VBoxContainer" parent="SafeAreaLayout/CardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="TitleLabel" type="Label" parent="SafeAreaLayout/CardPanel/ContentVBox"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_title_bold")
+theme_override_font_sizes/font_size = 64
+text = "CREDITS"
+horizontal_alignment = 1
+
+[node name="TitleSeparator" type="HSeparator" parent="SafeAreaLayout/CardPanel/ContentVBox"]
+layout_mode = 2
+
+[node name="RowsContainer" type="VBoxContainer" parent="SafeAreaLayout/CardPanel/ContentVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="OpenGameStackRow" type="HBoxContainer" parent="SafeAreaLayout/CardPanel/ContentVBox/RowsContainer"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="BadgeTexture" type="TextureRect" parent="SafeAreaLayout/CardPanel/ContentVBox/RowsContainer/OpenGameStackRow"]
+custom_minimum_size = Vector2(144, 144)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+texture = ExtResource("6_ogs")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="InfoVBox" type="VBoxContainer" parent="SafeAreaLayout/CardPanel/ContentVBox/RowsContainer/OpenGameStackRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 12
+
+[node name="AttributionLabel" type="Label" parent="SafeAreaLayout/CardPanel/ContentVBox/RowsContainer/OpenGameStackRow/InfoVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "Developed by Open Game Stack"
+autowrap_mode = 3
+
+[node name="OgsLinkButton" type="Button" parent="SafeAreaLayout/CardPanel/ContentVBox/RowsContainer/OpenGameStackRow/InfoVBox"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_horizontal = 0
+tooltip_text = "Open Game Stack website"
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_web_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_web_btn_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_web_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_web_btn_pressed")
+icon = ExtResource("9_web")
+icon_alignment = 1
+expand_icon = true
+
+[node name="AudrainRow" type="HBoxContainer" parent="SafeAreaLayout/CardPanel/ContentVBox/RowsContainer"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="BadgeTexture" type="TextureRect" parent="SafeAreaLayout/CardPanel/ContentVBox/RowsContainer/AudrainRow"]
+custom_minimum_size = Vector2(144, 144)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+texture = ExtResource("7_audrain")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="InfoVBox" type="VBoxContainer" parent="SafeAreaLayout/CardPanel/ContentVBox/RowsContainer/AudrainRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 12
+
+[node name="AttributionLabel" type="Label" parent="SafeAreaLayout/CardPanel/ContentVBox/RowsContainer/AudrainRow/InfoVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "Published by Audrain Entertainment"
+autowrap_mode = 3
+
+[node name="AudrainLinkButton" type="Button" parent="SafeAreaLayout/CardPanel/ContentVBox/RowsContainer/AudrainRow/InfoVBox"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_horizontal = 0
+tooltip_text = "Audrain Entertainment website"
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_web_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_web_btn_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_web_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_web_btn_pressed")
+icon = ExtResource("9_web")
+icon_alignment = 1
+expand_icon = true
+
+[node name="GitHubRow" type="HBoxContainer" parent="SafeAreaLayout/CardPanel/ContentVBox/RowsContainer"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="BadgeTexture" type="TextureRect" parent="SafeAreaLayout/CardPanel/ContentVBox/RowsContainer/GitHubRow"]
+custom_minimum_size = Vector2(144, 144)
+layout_mode = 2
+size_flags_horizontal = 0
+size_flags_vertical = 4
+texture = ExtResource("8_github")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="InfoVBox" type="VBoxContainer" parent="SafeAreaLayout/CardPanel/ContentVBox/RowsContainer/GitHubRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 12
+
+[node name="AttributionLabel" type="Label" parent="SafeAreaLayout/CardPanel/ContentVBox/RowsContainer/GitHubRow/InfoVBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 24
+text = "Five Letter Draw is an open-source game hosted on GitHub"
+autowrap_mode = 3
+
+[node name="GitHubLinkButton" type="Button" parent="SafeAreaLayout/CardPanel/ContentVBox/RowsContainer/GitHubRow/InfoVBox"]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_horizontal = 0
+tooltip_text = "Five Letter Draw on GitHub"
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_web_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_web_btn_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_web_btn_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_web_btn_pressed")
+icon = ExtResource("9_web")
+icon_alignment = 1
+expand_icon = true
+
+[node name="CloseButton" type="Button" parent="SafeAreaLayout/CardPanel/ContentVBox"]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "Got It!"
