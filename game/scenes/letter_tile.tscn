@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://resources/theme_1930s.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/letter_tile.gd" id="2_script"]
+[ext_resource type="FontFile" path="res://assets/fonts/DejaVuSans.ttf" id="3_dejavu"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansSymbols-Regular.ttf" id="4_symbols"]
+
+[sub_resource type="FontVariation" id="FontVariation_letter_bold"]
+base_font = ExtResource("3_dejavu")
+fallbacks = Array[Font]([ExtResource("4_symbols"), ExtResource("3_dejavu")])
+variation_embolden = 0.45
+
+[sub_resource type="FontVariation" id="FontVariation_points_bold"]
+base_font = ExtResource("3_dejavu")
+fallbacks = Array[Font]([ExtResource("4_symbols"), ExtResource("3_dejavu")])
+variation_embolden = 0.4
+
+[node name="LetterTile" type="Button"]
+custom_minimum_size = Vector2(96, 96)
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="LetterLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.0
+anchor_top = 0.04
+anchor_right = 1.0
+anchor_bottom = 0.80
+offset_left = 4.0
+offset_right = -4.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_fonts/font = SubResource("FontVariation_letter_bold")
+theme_override_font_sizes/font_size = 52
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PointsLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.42
+anchor_top = 0.68
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -10.0
+offset_bottom = -6.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_fonts/font = SubResource("FontVariation_points_bold")
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 2
+vertical_alignment = 2

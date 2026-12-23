@@ -1,0 +1,108 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://resources/theme_1930s.tres" id="1_theme"]
+[ext_resource type="Script" path="res://scripts/tile_rack.gd" id="2_script"]
+[ext_resource type="PackedScene" path="res://scenes/letter_tile.tscn" id="3_tile"]
+
+[node name="TileRack" type="GridContainer"]
+theme = ExtResource("1_theme")
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 14
+columns = 4
+script = ExtResource("2_script")
+
+[node name="Tile0" parent="." instance=ExtResource("3_tile")]
+custom_minimum_size = Vector2(116, 128)
+layout_mode = 2
+size_flags_horizontal = 3
+slot_index = 0
+letter_font_size = 56
+points_font_size = 22
+
+[node name="Tile1" parent="." instance=ExtResource("3_tile")]
+custom_minimum_size = Vector2(116, 128)
+layout_mode = 2
+size_flags_horizontal = 3
+slot_index = 1
+letter_font_size = 56
+points_font_size = 22
+
+[node name="Tile2" parent="." instance=ExtResource("3_tile")]
+custom_minimum_size = Vector2(116, 128)
+layout_mode = 2
+size_flags_horizontal = 3
+slot_index = 2
+letter_font_size = 56
+points_font_size = 22
+
+[node name="Tile3" parent="." instance=ExtResource("3_tile")]
+custom_minimum_size = Vector2(116, 128)
+layout_mode = 2
+size_flags_horizontal = 3
+slot_index = 3
+letter_font_size = 56
+points_font_size = 22
+
+[node name="Tile4" parent="." instance=ExtResource("3_tile")]
+custom_minimum_size = Vector2(116, 128)
+layout_mode = 2
+size_flags_horizontal = 3
+slot_index = 4
+letter_font_size = 56
+points_font_size = 22
+
+[node name="Tile5" parent="." instance=ExtResource("3_tile")]
+custom_minimum_size = Vector2(116, 128)
+layout_mode = 2
+size_flags_horizontal = 3
+slot_index = 5
+letter_font_size = 56
+points_font_size = 22
+
+[node name="Tile6" parent="." instance=ExtResource("3_tile")]
+custom_minimum_size = Vector2(116, 128)
+layout_mode = 2
+size_flags_horizontal = 3
+slot_index = 6
+letter_font_size = 56
+points_font_size = 22
+
+[node name="Tile7" parent="." instance=ExtResource("3_tile")]
+custom_minimum_size = Vector2(116, 128)
+layout_mode = 2
+size_flags_horizontal = 3
+slot_index = 7
+letter_font_size = 56
+points_font_size = 22
+
+[node name="Tile8" parent="." instance=ExtResource("3_tile")]
+custom_minimum_size = Vector2(116, 128)
+layout_mode = 2
+size_flags_horizontal = 3
+slot_index = 8
+letter_font_size = 56
+points_font_size = 22
+
+[node name="Tile9" parent="." instance=ExtResource("3_tile")]
+custom_minimum_size = Vector2(116, 128)
+layout_mode = 2
+size_flags_horizontal = 3
+slot_index = 9
+letter_font_size = 56
+points_font_size = 22
+
+[node name="Tile10" parent="." instance=ExtResource("3_tile")]
+custom_minimum_size = Vector2(116, 128)
+layout_mode = 2
+size_flags_horizontal = 3
+slot_index = 10
+letter_font_size = 56
+points_font_size = 22
+
+[node name="Tile11" parent="." instance=ExtResource("3_tile")]
+custom_minimum_size = Vector2(116, 128)
+layout_mode = 2
+size_flags_horizontal = 3
+slot_index = 11
+letter_font_size = 56
+points_font_size = 22
