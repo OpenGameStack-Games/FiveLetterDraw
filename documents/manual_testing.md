@@ -34,3 +34,22 @@ This document outlines the strict manual testing procedures required before any 
   `godot --headless --editor --quit --path game`
   `godot --headless --path game -s res://tests/test_runner.gd`
 - **Expected:** Test runner exits with code `0` and reports `0 Failed`, with all `test_letter_bag.gd` test cases passing (`[OK]`), verifying the Option A 100-tile distribution (`189` total face points, zero blank tiles), `1..10` point values via `get_letter_points()`, identical draw sequences for matching 64-bit seeds, `swap_tile()` remaining count invariance, and `to_dict()` / `from_dict()` state and RNG restoration.
+
+## Test 1.3: GameSession Run State Machine & Rotating 2x Scoring Verification
+- **Step 1:** Run the headless Godot import pass and automated test suite:
+  `godot --headless --editor --quit --path game`
+  `godot --headless --path game -s res://tests/test_runner.gd`
+- **Expected:** Test runner exits with code `0` and reports `0 Failed`, with all 13 `test_game_session.gd` test cases passing (`[OK]`), verifying:
+  - `GameManager` autoload registration in `game/project.godot` and dynamic `/root/WordBank` resolution.
+  - Initial 12-tile rack, 5 empty Word Stage slots, `active_2x_slot == 0`, `swaps_remaining == 3`, `discards_used == 0`, and `status == "IN_PROGRESS"`.
+  - Origin-preserving `stage_rack_tile()`, `unstage_slot()`, `backspace_stage()`, and `clear_stage()`.
+  - `+10` base bonus plus rotating `2x` slot scoring across all 5 slots (`0 -> 1 -> 2 -> 3 -> 4 -> 0`) and wrap.
+  - Non-destructive rejections (`"need_5_letters"`, `"invalid_word"`, `"no_word_bank"`, `"not_in_progress"`) without rotating `active_2x_slot`, and allowing valid repeat words in the same run.
+  - `swap_rack_tile()` / `swap_stage_tile()` (3-charge limit, empty-bag guard, preserves Full Bag Clear eligibility) vs `discard_rack_tile()` / `discard_stage_tile()` (unlimited uses, forfeits Full Bag Clear).
+  - `shuffle_rack()` isolating `_shuffle_rng` from `LetterBag` state, leaving staged origin rack slots empty.
+  - Automatic run completion (`bag_remaining == 0` and playable tiles `< 5`), idempotent `finish_run()`, and 20-word `+100` Full Bag Clear Bonus (`full_bag_cleared == true`).
+  - Lossless `JSON.stringify()` / `JSON.parse_string()` round-trip for 64-bit `rng_seed`/`rng_state` and atomic rejection of malformed payloads.
+- **Step 2 (Once Gameplay UI Is Wired):** In an active run, verify manually that:
+  1. Tapping rack tiles moves them into the leftmost Word Stage slot while keeping their original rack slots empty, and tapping a staged tile, Backspace, or Clear returns tiles to their exact origin rack slots.
+  2. Submitting an invalid or short word leaves staged tiles intact and does not advance the `2x` slot highlight, while valid words (including repeating a valid word) add `10 + sum(tiles) + 2x_slot_tile` and advance the `2x` slot (`1 -> 2 -> 3 -> 4 -> 5 -> 1`).
+  3. Shuffle rearranges only unstaged rack tiles without changing bag count or `2x` slot; Swap spends 1 of 3 charges (preserving 20-word Full Bag Clear eligibility); Discard spends no charge but forfeits the `+100` Full Bag Clear Bonus; clearing all 100 tiles across 20 words with 0 discards awards `+100`.
