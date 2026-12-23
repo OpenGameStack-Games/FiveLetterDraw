@@ -43,6 +43,7 @@ window/vsync/vsync_mode=1
 
 [gui]
 
+theme/custom="res://resources/theme_1930s.tres"
 theme/custom_font="res://resources/default_font.tres"
 
 [rendering]
