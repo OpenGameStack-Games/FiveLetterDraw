@@ -220,6 +220,7 @@ func test_icon_assets_dimensions_monochrome_and_safe_zone() -> void:
 	if icon_img != null:
 		assert_eq(icon_img.get_width(), 512, "icon.png width must be 512px.")
 		assert_eq(icon_img.get_height(), 512, "icon.png height must be 512px.")
+		_assert_corners_transparent(icon_img, "icon.png")
 		_assert_image_monochrome(icon_img, "icon.png")
 
 	var fg_img: Image = Image.load_from_file(ProjectSettings.globalize_path(ICON_FG_PATH))
@@ -227,12 +228,13 @@ func test_icon_assets_dimensions_monochrome_and_safe_zone() -> void:
 	if fg_img != null:
 		assert_eq(fg_img.get_width(), 432, "icon_foreground.png width must be 432px.")
 		assert_eq(fg_img.get_height(), 432, "icon_foreground.png height must be 432px.")
-		assert_approx(fg_img.get_pixel(0, 0).a, 0.0, 0.01, "icon_foreground.png corners must be transparent.")
+		_assert_corners_transparent(fg_img, "icon_foreground.png")
 		var used: Rect2i = fg_img.get_used_rect()
 		assert_gte(float(used.position.x), 74.0, "icon_foreground.png artwork must stay inside left 66% safe zone.")
 		assert_gte(float(used.position.y), 74.0, "icon_foreground.png artwork must stay inside top 66% safe zone.")
 		assert_lte(float(used.end.x), 358.0, "icon_foreground.png artwork must stay inside right 66% safe zone.")
 		assert_lte(float(used.end.y), 358.0, "icon_foreground.png artwork must stay inside bottom 66% safe zone.")
+		_assert_circular_safe_zone(fg_img, 142.0, "icon_foreground.png")
 		_assert_image_monochrome(fg_img, "icon_foreground.png")
 
 	var bg_img: Image = Image.load_from_file(ProjectSettings.globalize_path(ICON_BG_PATH))
@@ -266,15 +268,56 @@ func _assert_button_style(theme: Theme, state: String, expected_bg: Color) -> vo
 	assert_eq(style.corner_radius_bottom_left, 8, "Button %s bottom-left corner radius must be 8px." % state)
 	assert_eq(style.corner_radius_bottom_right, 8, "Button %s bottom-right corner radius must be 8px." % state)
 
+func _assert_corners_transparent(img: Image, label: String) -> void:
+	var max_x: int = img.get_width() - 1
+	var max_y: int = img.get_height() - 1
+	var corners: Array[Vector2i] = [
+		Vector2i(0, 0),
+		Vector2i(max_x, 0),
+		Vector2i(0, max_y),
+		Vector2i(max_x, max_y),
+	]
+	for pt: Vector2i in corners:
+		assert_approx(img.get_pixel(pt.x, pt.y).a, 0.0, 0.01, "%s corner (%d, %d) must be transparent." % [label, pt.x, pt.y])
+
+func _assert_circular_safe_zone(img: Image, max_radius: float, label: String) -> void:
+	var rgba_img: Image = img.duplicate() as Image
+	if rgba_img.get_format() != Image.FORMAT_RGBA8:
+		rgba_img.convert(Image.FORMAT_RGBA8)
+	var width: int = rgba_img.get_width()
+	var height: int = rgba_img.get_height()
+	var data: PackedByteArray = rgba_img.get_data()
+	var cx: float = float(width - 1) * 0.5
+	var cy: float = float(height - 1) * 0.5
+	var max_r_sq: float = max_radius * max_radius
+	var outside_count: int = 0
+	var idx: int = 0
+	for y: int in range(height):
+		var dy: float = float(y) - cy
+		var dy_sq: float = dy * dy
+		for x: int in range(width):
+			var alpha: int = data[idx + 3]
+			if alpha > 0:
+				var dx: float = float(x) - cx
+				if (dx * dx + dy_sq) > max_r_sq:
+					outside_count += 1
+			idx += 4
+	assert_eq(outside_count, 0, "%s must keep all visible pixels inside circular r=%.1f safe zone." % [label, max_radius])
+
 func _assert_image_monochrome(img: Image, label: String) -> void:
-	var step_x: int = maxi(img.get_width() / 32, 1)
-	var step_y: int = maxi(img.get_height() / 32, 1)
+	var rgba_img: Image = img.duplicate() as Image
+	if rgba_img.get_format() != Image.FORMAT_RGBA8:
+		rgba_img.convert(Image.FORMAT_RGBA8)
+	var data: PackedByteArray = rgba_img.get_data()
+	var total_bytes: int = data.size()
 	var chromatic_count: int = 0
-	for y: int in range(0, img.get_height(), step_y):
-		for x: int in range(0, img.get_width(), step_x):
-			var c: Color = img.get_pixel(x, y)
-			if c.a <= 0.01:
-				continue
-			if absf(c.r - c.g) > 0.01 or absf(c.g - c.b) > 0.01:
+	var idx: int = 0
+	while idx < total_bytes:
+		if data[idx + 3] > 0:
+			var r: int = data[idx]
+			var g: int = data[idx + 1]
+			var b: int = data[idx + 2]
+			if r != g or g != b:
 				chromatic_count += 1
-	assert_eq(chromatic_count, 0, "%s must remain strictly monochrome (0 sampled chromatic pixels)." % label)
+		idx += 4
+	assert_eq(chromatic_count, 0, "%s must remain strictly monochrome (0 chromatic pixels)." % label)
