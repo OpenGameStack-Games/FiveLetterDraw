@@ -53,3 +53,16 @@ This document outlines the strict manual testing procedures required before any 
   1. Tapping rack tiles moves them into the leftmost Word Stage slot while keeping their original rack slots empty, and tapping a staged tile, Backspace, or Clear returns tiles to their exact origin rack slots.
   2. Submitting an invalid or short word leaves staged tiles intact and does not advance the `2x` slot highlight, while valid words (including repeating a valid word) add `10 + sum(tiles) + 2x_slot_tile` and advance the `2x` slot (`1 -> 2 -> 3 -> 4 -> 5 -> 1`).
   3. Shuffle rearranges only unstaged rack tiles without changing bag count or `2x` slot; Swap spends 1 of 3 charges (preserving 20-word Full Bag Clear eligibility); Discard spends no charge but forfeits the `+100` Full Bag Clear Bonus; clearing all 100 tiles across 20 words with 0 discards awards `+100`.
+
+## Test 1.4: TimeManager & Atomic SaveManager Verification
+- **Step 1:** Run the headless Godot import pass and automated test suite:
+  `godot --headless --editor --quit --path game`
+  `godot --headless --path game -s res://tests/test_runner.gd`
+- **Expected:** Test runner exits with code `0` and reports `0 Failed`, with all 9 `test_time_manager.gd` cases and all 10 `test_save_manager.gd` cases passing (`[OK]`), verifying:
+  - `TimeManager` (`TimeManagerAutoLoad`) and `SaveManager` (`SaveManagerAutoLoad`) autoload registration in `game/project.godot` and `PROCESS_MODE_ALWAYS` on `TimeManager`.
+  - `MM:SS` formatting below `3600` seconds, `HH:MM:SS` formatting at `3600+` seconds, `time_updated` signal emissions on `start()`, whole-second ticks, and `reset()`, manual pause persistence across focus round-trips, and headless-safe `DisplayServer.screen_set_keep_on` state tracking.
+  - Atomic save/load round-trips for independent `"daily"` (`save_daily.json`) and `"free_play"` (`save_freeplay.json`) files using all 16 `REQ-5.1` keys, zero leftover `.tmp` files, `clear_save()` cleanup, recovery from missing/corrupt/mismatched JSON, `GameManager.state_changed` auto-flushing, active `TimeManager` `elapsed_seconds` syncing, and notification-triggered `flush_save()`.
+- **Step 2 (Once Gameplay & Pause UI Are Wired):** In an active run, verify manually that:
+  1. Switching focus away from the app or backgrounding it pauses the active timer and flushes mid-run progress; returning focus resumes counting only if no manual Pause modal is open (if manually paused, the timer remains paused until the player taps Resume).
+  2. Runs exceeding 60 minutes display `HH:MM:SS` cleanly without truncation.
+  3. Making moves in both Daily Bag and Free Play, force-closing the app, and relaunching preserves each mode's exact rack, staged tiles, score, word history, `2x` slot, swaps, discards, bag RNG state, and elapsed seconds inside `user://saves/` with no leftover `.tmp` files.

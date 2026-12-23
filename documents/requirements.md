@@ -99,10 +99,12 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
     - Words Built: `Words: X/20` (and optional highest single-word score value)
     - Footer link: `Play now: <GAME_SHARE_URL>`
   - Copies text to clipboard (`DisplayServer.clipboard_set`), invokes `navigator.share` via `JavaScriptBridge` on Web builds when available, and supports native Android share sheet intent (`SharePlugin`) on Android builds.
-- **REQ-3.4 - Focus-Aware Active Timer & Wake Lock (`TimeManager`):**
-  - Tracks active gameplay seconds (`MM:SS`, or `HH:MM:SS` at `3600s+`).
-  - Automatically pauses when the app loses focus or backgrounds (`NOTIFICATION_APPLICATION_FOCUS_OUT`, `NOTIFICATION_WM_WINDOW_FOCUS_OUT`, `NOTIFICATION_APPLICATION_PAUSED`) or when modal overlays (Pause, Statistics, How to Play, Game Over) are open.
-  - Manages `DisplayServer.screen_set_keep_on(true/false)` during active focused play (guarded with `if DisplayServer.get_name() != "headless":` for headless test compatibility).
+- **REQ-3.4 - Focus-Aware Active Timer & Wake Lock (`TimeManagerAutoLoad` in `game/autoloads/time_manager.gd`):**
+  - Registered as `TimeManager` under `[autoload]` in `game/project.godot` with `process_mode = Node.PROCESS_MODE_ALWAYS` (using `TimeManagerAutoLoad` as `class_name` so headless unit tests can instantiate it without singleton identifier collisions).
+  - Accumulates whole active gameplay seconds while started, focused, and not manually paused; emits `time_updated(seconds: int, formatted_str: String)` immediately on `start()`, on each whole-second tick, and on `reset()`.
+  - Formats elapsed durations as `MM:SS` below `3600` seconds and `HH:MM:SS` at `3600+` seconds via `get_formatted_time()` and `static format_time(total_seconds: int)`, and exposes state query helpers (`is_active()`, `is_counting()`, `is_manually_paused()`, `is_focus_lost()`, `is_wake_lock_active()`).
+  - Automatically pauses counting on focus loss or background notifications (`NOTIFICATION_APPLICATION_FOCUS_OUT`, `NOTIFICATION_WM_WINDOW_FOCUS_OUT`, `NOTIFICATION_APPLICATION_PAUSED`) and resumes on `NOTIFICATION_APPLICATION_FOCUS_IN`, `NOTIFICATION_WM_WINDOW_FOCUS_IN`, and `NOTIFICATION_APPLICATION_RESUMED` only when not manually paused (preserving modal pauses such as Pause, Statistics, How to Play, or Game Over across focus round-trips).
+  - Updates `DisplayServer.screen_set_keep_on(true/false)` to match active counting state and clears it on `NOTIFICATION_EXIT_TREE` (guarded with `if DisplayServer.get_name() != "headless":` for headless test compatibility).
 
 ---
 
@@ -170,9 +172,12 @@ This document acts as the definitive source of truth for **Five Letter Draw**'s 
 
 ## 5. Data & Persistence (`user://`)
 
-- **REQ-5.1 - Atomic Mid-Run Session Auto-Save (`SaveManager`):**
-  - Separate save slots for Daily Bag (`user://saves/save_daily.json`) and Free Play (`user://saves/save_freeplay.json`).
-  - Uses atomic write-and-rename (`write` to `.tmp` file, close, then `DirAccess.rename_absolute`) so crashes or OS process termination never corrupt save files.
+- **REQ-5.1 - Atomic Mid-Run Session Auto-Save (`SaveManagerAutoLoad` in `game/autoloads/save_manager.gd`):**
+  - Registered as `SaveManager` under `[autoload]` in `game/project.godot` (using `SaveManagerAutoLoad` as `class_name` so headless unit tests can instantiate it cleanly).
+  - Manages independent save slots inside a configurable save directory (`DEFAULT_SAVE_DIR = "user://saves"`, overridable via `set_save_dir()`) for Daily Bag (`save_daily.json`) and Free Play (`save_freeplay.json`).
+  - Uses atomic write-flush-close-verify-rename (`<target>.tmp` written, flushed, closed, and verified non-empty before replacing `<target>`: single-step `DirAccess.rename_absolute` on POSIX platforms, or removing existing `<target>` only after temp verification on Windows where rename fails on existing destinations) so crashes or OS process termination never corrupt save files.
+  - Validates all 16 schema keys from `GameSession.REQUIRED_SERIALIZATION_KEYS` (including `full_bag_cleared`) and enforces `mode` match in both `save_session()` and `load_session()`, logging `push_warning(...)` and returning `{}` on missing or corrupted files without leaving valid saves overwritten.
+  - Resolves `/root/GameManager` and `/root/TimeManager` dynamically (with `set_game_manager()` and `set_time_manager()` test injection), syncs `elapsed_seconds` from active `TimeManager` during `flush_save()`, and wires `flush_save()` to `GameManager.state_changed` (leaving saved files intact on `GameManager.clear_session()` until explicit `clear_save(mode)`) as well as focus/background/close notifications.
   - Serializes complete deterministic session state:
     - `schema_version` (`int`)
     - `mode` (`"daily"` or `"free_play"`)
