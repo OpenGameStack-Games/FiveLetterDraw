@@ -46,12 +46,21 @@ var _game_manager: Node = null
 var _time_manager: Node = null
 var _save_manager: Node = null
 var _word_bank: Node = null
+var _daily_manager: Node = null
+var _stats_manager: Node = null
+var _share_manager: Node = null
+
+static var _pending_completed_daily_review: bool = false
+static var _pending_review_summary: Dictionary = {}
 
 var _session: GameSession = null
 var _connected_session: GameSession = null
 var _connected_time_manager: Node = null
+var _run_completion_handled_for: GameSession = null
 var _tactical_mode: String = MODE_NORMAL
 var _manual_pause_active: bool = false
+var _completed_daily_review: bool = false
+var _review_summary: Dictionary = {}
 var _nodes_ready: bool = false
 var _toast_tween: Tween = null
 var _toast_accent: Color = ThemeConstants.COLOR_FOREGROUND
@@ -84,13 +93,38 @@ var _finish_button: Button = null
 var _finish_confirm_modal: Control = null
 var _keep_playing_button: Button = null
 var _confirm_finish_button: Button = null
+var _pause_overlay: PauseOverlay = null
+var _game_over_modal: GameOverModal = null
 var _original_button_styles: Dictionary = {}
+
+
+## Queues completed Daily Bag summary review mode before transitioning from MainMenu.
+static func request_completed_daily_review(summary: Dictionary = {}) -> void:
+	_pending_completed_daily_review = true
+	_pending_review_summary = summary.duplicate(true)
+
+
+## Clears any queued completed Daily Bag summary review transition state.
+static func clear_pending_completed_daily_review() -> void:
+	_pending_completed_daily_review = false
+	_pending_review_summary = {}
+
+
+static func has_pending_completed_daily_review() -> bool:
+	return _pending_completed_daily_review
 
 
 func _ready() -> void:
 	_cache_nodes()
 	_connect_controls()
 	_nodes_ready = true
+	_sync_overlay_managers()
+
+	if _pending_completed_daily_review:
+		var queued_summary: Dictionary = _pending_review_summary.duplicate(true)
+		clear_pending_completed_daily_review()
+		enter_completed_daily_review(queued_summary)
+		return
 
 	_ensure_active_session()
 	_connect_time_manager()
@@ -105,7 +139,7 @@ func _exit_tree() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _session == null:
+	if _completed_daily_review or _session == null:
 		return
 
 	if event.is_action_pressed("ui_cancel"):
@@ -166,15 +200,24 @@ func set_managers(
 	game_manager: Node,
 	time_manager: Node,
 	save_manager: Node,
-	word_bank: Node = null
+	word_bank: Node = null,
+	daily_manager: Node = null,
+	stats_manager: Node = null,
+	share_manager: Node = null
 ) -> void:
 	_disconnect_time_manager()
 	_game_manager = game_manager
 	_time_manager = time_manager
 	_save_manager = save_manager
 	_word_bank = word_bank
+	_daily_manager = daily_manager
+	_stats_manager = stats_manager
+	_share_manager = share_manager
+	_sync_overlay_managers()
 
 	if _nodes_ready:
+		if _completed_daily_review:
+			return
 		_ensure_active_session()
 		_connect_time_manager()
 		_refresh_timer_label()
@@ -185,11 +228,48 @@ func set_managers(
 func bind_session(session: GameSession) -> void:
 	_disconnect_session()
 	_session = session
+	_run_completion_handled_for = null
+	_completed_daily_review = false
+	_review_summary = {}
 	_tactical_mode = MODE_NORMAL
 	if _session != null:
 		_connect_session(_session)
 	if _nodes_ready:
 		_refresh_from_session()
+
+
+func is_completed_daily_review() -> bool:
+	return _completed_daily_review
+
+
+## Enters read-only completed Daily Bag summary review mode without advancing the
+## timer, starting a fallback session, or recording duplicate statistics.
+func enter_completed_daily_review(summary: Dictionary = {}) -> void:
+	if not _nodes_ready:
+		_cache_nodes()
+		_connect_controls()
+		_nodes_ready = true
+
+	_completed_daily_review = true
+	_tactical_mode = MODE_NORMAL
+	_manual_pause_active = false
+	_close_finish_confirm_modal()
+	if _pause_overlay != null:
+		_pause_overlay.close_modal()
+	_sync_overlay_managers()
+
+	var time_manager: Node = _resolve_time_manager()
+	if time_manager != null and time_manager.has_method("pause"):
+		var should_pause: bool = true
+		if time_manager.has_method("is_active"):
+			should_pause = bool(time_manager.call("is_active"))
+		if should_pause:
+			time_manager.call("pause")
+
+	var resolved_summary: Dictionary = _resolve_completed_daily_summary(summary)
+	_review_summary = resolved_summary.duplicate(true)
+	_apply_completed_daily_review_ui(resolved_summary)
+	_open_game_over_overlay_if_exists(resolved_summary)
 
 
 func get_session() -> GameSession:
@@ -212,10 +292,13 @@ func is_finish_confirm_open() -> bool:
 func resume_from_pause() -> void:
 	_manual_pause_active = false
 	var pause_overlay: Node = get_node_or_null("PauseOverlay")
-	if pause_overlay != null and pause_overlay is CanvasItem:
-		(pause_overlay as CanvasItem).visible = false
+	if pause_overlay != null:
+		if pause_overlay.has_method("close_modal"):
+			pause_overlay.call("close_modal")
+		elif pause_overlay is CanvasItem:
+			(pause_overlay as CanvasItem).visible = false
 	var time_manager: Node = _resolve_time_manager()
-	if _session != null and _session.is_in_progress() and not _is_any_blocking_modal_open():
+	if _session != null and _session.is_in_progress() and not _completed_daily_review and not _is_any_blocking_modal_open():
 		if time_manager != null and time_manager.has_method("resume"):
 			time_manager.call("resume")
 	_refresh_pause_button_visuals()
@@ -267,12 +350,18 @@ func _cache_nodes() -> void:
 	_finish_confirm_modal = get_node_or_null("FinishConfirmModal") as Control
 	_keep_playing_button = get_node_or_null("FinishConfirmModal/SafeAreaLayout/CenterContainer/CardPanel/CardVBox/ButtonRow/KeepPlayingButton") as Button
 	_confirm_finish_button = get_node_or_null("FinishConfirmModal/SafeAreaLayout/CenterContainer/CardPanel/CardVBox/ButtonRow/ConfirmFinishButton") as Button
+	_pause_overlay = get_node_or_null("PauseOverlay") as PauseOverlay
+	_game_over_modal = get_node_or_null("GameOverModal") as GameOverModal
 
 	if _toast_overlay != null:
 		_toast_overlay.visible = true
 		_toast_overlay.modulate.a = 0.0
 	if _finish_confirm_modal != null:
 		_finish_confirm_modal.visible = false
+	if _pause_overlay != null:
+		_pause_overlay.visible = false
+	if _game_over_modal != null:
+		_game_over_modal.visible = false
 
 	_cache_button_styles(_swap_button)
 	_cache_button_styles(_discard_button)
@@ -319,6 +408,18 @@ func _connect_controls() -> void:
 		_keep_playing_button.pressed.connect(_on_keep_playing_pressed)
 	if _confirm_finish_button != null and not _confirm_finish_button.pressed.is_connected(_on_confirm_finish_pressed):
 		_confirm_finish_button.pressed.connect(_on_confirm_finish_pressed)
+
+	if _pause_overlay != null:
+		if not _pause_overlay.resumed.is_connected(_on_pause_overlay_resumed):
+			_pause_overlay.resumed.connect(_on_pause_overlay_resumed)
+		if not _pause_overlay.main_menu_requested.is_connected(_on_overlay_main_menu_requested):
+			_pause_overlay.main_menu_requested.connect(_on_overlay_main_menu_requested)
+
+	if _game_over_modal != null:
+		if not _game_over_modal.play_again_requested.is_connected(_on_game_over_play_again_requested):
+			_game_over_modal.play_again_requested.connect(_on_game_over_play_again_requested)
+		if not _game_over_modal.main_menu_requested.is_connected(_on_overlay_main_menu_requested):
+			_game_over_modal.main_menu_requested.connect(_on_overlay_main_menu_requested)
 
 
 func _ensure_active_session() -> void:
@@ -730,10 +831,11 @@ func _stage_first_matching_rack_tile(target_letter: String) -> bool:
 
 func _on_back_button_pressed() -> void:
 	_cancel_tactical_mode_if_active()
-	_sync_session_elapsed_from_timer()
-	var save_manager: Node = _resolve_save_manager()
-	if save_manager != null and save_manager.has_method("flush_save"):
-		save_manager.call("flush_save")
+	if _session != null and _session.is_in_progress() and not _completed_daily_review:
+		_sync_session_elapsed_from_timer()
+		var save_manager: Node = _resolve_save_manager()
+		if save_manager != null and save_manager.has_method("flush_save"):
+			save_manager.call("flush_save")
 
 	var time_manager: Node = _resolve_time_manager()
 	if time_manager != null and time_manager.has_method("pause"):
@@ -754,19 +856,48 @@ func _on_stats_button_pressed() -> void:
 
 
 func _on_pause_button_pressed() -> void:
+	if _completed_daily_review or _session == null or not _session.is_in_progress():
+		return
+	if _is_finish_confirm_open():
+		return
+	if _game_over_modal != null and _game_over_modal.visible:
+		return
+
 	_cancel_tactical_mode_if_active()
 	var time_manager: Node = _resolve_time_manager()
-	pause_requested.emit()
 
-	if ResourceLoader.exists(PAUSE_SCENE_PATH):
-		_manual_pause_active = false
+	if _pause_overlay != null:
+		if _pause_overlay.visible:
+			_pause_overlay.resume()
+			_manual_pause_active = false
+			_refresh_pause_button_visuals()
+			return
+		_sync_session_elapsed_from_timer()
+		_manual_pause_active = true
+		pause_requested.emit()
 		if time_manager != null and time_manager.has_method("pause"):
 			time_manager.call("pause")
-		_open_overlay_if_exists(PAUSE_SCENE_PATH, "PauseOverlay", true)
+		_sync_overlay_managers()
+		_pause_overlay.set_mode_from_session(_session.get_mode(), _session.get_utc_date())
+		move_child(_pause_overlay, get_child_count() - 1)
+		_pause_overlay.open_modal()
 		_refresh_pause_button_visuals()
 		return
 
-	# Clean toggle fallback until PauseOverlay scene is added.
+	pause_requested.emit()
+	if ResourceLoader.exists(PAUSE_SCENE_PATH):
+		_manual_pause_active = true
+		if time_manager != null and time_manager.has_method("pause"):
+			time_manager.call("pause")
+		_open_overlay_if_exists(PAUSE_SCENE_PATH, "PauseOverlay", true)
+		var loaded_pause: PauseOverlay = get_node_or_null("PauseOverlay") as PauseOverlay
+		if loaded_pause != null:
+			loaded_pause.set_managers(_time_manager, _save_manager, _game_manager)
+			loaded_pause.set_mode_from_session(_session.get_mode(), _session.get_utc_date())
+		_refresh_pause_button_visuals()
+		return
+
+	# Clean toggle fallback when PauseOverlay scene is absent.
 	if _manual_pause_active:
 		_manual_pause_active = false
 		if _session != null and _session.is_in_progress() and not _is_any_blocking_modal_open():
@@ -780,7 +911,7 @@ func _on_pause_button_pressed() -> void:
 
 
 func _on_rack_tile_pressed(rack_index: int) -> void:
-	if _session == null or not _session.is_in_progress() or _is_any_blocking_modal_open():
+	if _completed_daily_review or _session == null or not _session.is_in_progress() or _is_any_blocking_modal_open():
 		return
 
 	match _tactical_mode:
@@ -808,7 +939,7 @@ func _on_rack_tile_pressed(rack_index: int) -> void:
 
 
 func _on_stage_slot_pressed(stage_index: int) -> void:
-	if _session == null or not _session.is_in_progress() or _is_any_blocking_modal_open():
+	if _completed_daily_review or _session == null or not _session.is_in_progress() or _is_any_blocking_modal_open():
 		return
 
 	match _tactical_mode:
@@ -940,6 +1071,12 @@ func _on_session_submission_rejected(reason: String) -> void:
 
 
 func _on_session_run_completed(summary: Dictionary) -> void:
+	if _completed_daily_review:
+		return
+	if _session != null and _run_completion_handled_for == _session:
+		return
+	_run_completion_handled_for = _session
+
 	_tactical_mode = MODE_NORMAL
 	_manual_pause_active = false
 	_close_finish_confirm_modal()
@@ -952,6 +1089,39 @@ func _on_session_run_completed(summary: Dictionary) -> void:
 	var summary_copy: Dictionary = summary.duplicate(true)
 	if _session != null:
 		summary_copy["elapsed_seconds"] = _session.get_elapsed_seconds()
+		if str(summary_copy.get("mode", "")).strip_edges().is_empty():
+			summary_copy["mode"] = _session.get_mode()
+		if str(summary_copy.get("utc_date", "")).strip_edges().is_empty():
+			summary_copy["utc_date"] = _session.get_utc_date()
+
+	var mode: String = str(summary_copy.get("mode", GameSessionScript.MODE_FREE_PLAY)).strip_edges().to_lower()
+	if mode != GameSessionScript.MODE_DAILY:
+		mode = GameSessionScript.MODE_FREE_PLAY
+	summary_copy["mode"] = mode
+
+	var daily_manager: Node = _resolve_daily_manager()
+	var utc_date: String = str(summary_copy.get("utc_date", "")).strip_edges()
+	if mode == GameSessionScript.MODE_DAILY and utc_date.is_empty():
+		if daily_manager != null and daily_manager.has_method("get_current_utc_date_string"):
+			utc_date = str(daily_manager.call("get_current_utc_date_string")).strip_edges()
+		if not utc_date.is_empty():
+			summary_copy["utc_date"] = utc_date
+
+	var stats_manager: Node = _resolve_stats_manager()
+	if stats_manager != null and stats_manager.has_method("record_run"):
+		stats_manager.call("record_run", mode, summary_copy)
+
+	var save_manager: Node = _resolve_save_manager()
+	if mode == GameSessionScript.MODE_DAILY:
+		if daily_manager != null and daily_manager.has_method("mark_daily_completed") and not utc_date.is_empty():
+			daily_manager.call("mark_daily_completed", utc_date, summary_copy)
+		if save_manager != null and save_manager.has_method("clear_save"):
+			# Completed Daily summaries are persisted in DailyManager's ledger; clearing
+			# save_daily.json ensures tomorrow's UTC rollover starts cleanly as fresh.
+			save_manager.call("clear_save", GameSessionScript.MODE_DAILY)
+	else:
+		if save_manager != null and save_manager.has_method("clear_save"):
+			save_manager.call("clear_save", GameSessionScript.MODE_FREE_PLAY)
 
 	if bool(summary_copy.get("full_bag_cleared", false)):
 		_show_toast(TOAST_FULL_BAG_CLEAR, ThemeConstants.COLOR_VALID_WORD)
@@ -959,6 +1129,158 @@ func _on_session_run_completed(summary: Dictionary) -> void:
 	_refresh_from_session()
 	run_finished.emit(summary_copy)
 	_open_game_over_overlay_if_exists(summary_copy)
+
+
+func _on_pause_overlay_resumed() -> void:
+	_manual_pause_active = false
+	_refresh_pause_button_visuals()
+
+
+func _on_overlay_main_menu_requested() -> void:
+	_cancel_tactical_mode_if_active()
+	_manual_pause_active = false
+	_refresh_pause_button_visuals()
+	back_requested.emit()
+
+
+func _on_game_over_play_again_requested() -> void:
+	_completed_daily_review = false
+	_review_summary = {}
+	_run_completion_handled_for = null
+	_manual_pause_active = false
+	_tactical_mode = MODE_NORMAL
+	_hide_toast()
+
+	var game_manager: Node = _resolve_game_manager()
+	var next_session: GameSession = null
+	if game_manager != null and game_manager.has_method("get_active_session"):
+		var raw_session: Variant = game_manager.call("get_active_session")
+		if raw_session is GameSession:
+			next_session = raw_session as GameSession
+	if next_session != null:
+		_disconnect_session()
+		_session = next_session
+		_connect_session(_session)
+	_connect_time_manager()
+	_refresh_timer_label()
+	_refresh_from_session()
+
+
+func _sync_overlay_managers() -> void:
+	if _pause_overlay != null:
+		_pause_overlay.set_managers(_time_manager, _save_manager, _game_manager)
+	if _game_over_modal != null:
+		_game_over_modal.set_managers(_game_manager, _time_manager, _daily_manager, _share_manager)
+
+
+func _resolve_completed_daily_summary(provided_summary: Dictionary) -> Dictionary:
+	var daily_manager: Node = _resolve_daily_manager()
+	var utc_date: String = str(provided_summary.get("utc_date", "")).strip_edges()
+	if utc_date.is_empty() and daily_manager != null and daily_manager.has_method("get_current_utc_date_string"):
+		utc_date = str(daily_manager.call("get_current_utc_date_string")).strip_edges()
+
+	var resolved: Dictionary = {}
+	if provided_summary.has("score") and provided_summary.has("words_built"):
+		resolved = provided_summary.duplicate(true)
+	elif daily_manager != null and daily_manager.has_method("get_daily_record"):
+		var raw_record: Variant = daily_manager.call("get_daily_record", utc_date)
+		if raw_record is Dictionary and not (raw_record as Dictionary).is_empty():
+			resolved = (raw_record as Dictionary).duplicate(true)
+
+	if resolved.is_empty():
+		var save_manager: Node = _resolve_save_manager()
+		if save_manager != null and save_manager.has_method("has_save") and save_manager.has_method("load_session"):
+			if bool(save_manager.call("has_save", GameSessionScript.MODE_DAILY)):
+				var raw_save: Variant = save_manager.call("load_session", GameSessionScript.MODE_DAILY)
+				if raw_save is Dictionary:
+					var save_data: Dictionary = raw_save as Dictionary
+					if (
+						str(save_data.get("status", "")) == GameSessionScript.STATUS_COMPLETED
+						and (utc_date.is_empty() or str(save_data.get("utc_date", "")).strip_edges() == utc_date)
+					):
+						resolved = _summary_from_completed_save(save_data)
+
+	resolved["mode"] = GameSessionScript.MODE_DAILY
+	if not utc_date.is_empty():
+		resolved["utc_date"] = utc_date
+	return resolved
+
+
+func _summary_from_completed_save(save_data: Dictionary) -> Dictionary:
+	var history_variant: Variant = save_data.get("word_history", [])
+	var history: Array = history_variant as Array if history_variant is Array else []
+	var best_word: Dictionary = {}
+	var best_score: int = -1
+	for item: Variant in history:
+		if item is Dictionary:
+			var entry: Dictionary = item as Dictionary
+			var entry_score: int = int(entry.get("score", 0))
+			if entry_score > best_score:
+				best_score = entry_score
+				best_word = {
+					"word": str(entry.get("word", "")),
+					"score": entry_score,
+					"bonus_slot": int(entry.get("bonus_slot", 0)),
+				}
+
+	return {
+		"mode": GameSessionScript.MODE_DAILY,
+		"utc_date": str(save_data.get("utc_date", "")).strip_edges(),
+		"score": int(save_data.get("score", 0)),
+		"words_built": history.size(),
+		"best_word": best_word,
+		"elapsed_seconds": maxi(0, int(save_data.get("elapsed_seconds", 0))),
+		"full_bag_cleared": bool(save_data.get("full_bag_cleared", false)),
+	}
+
+
+func _apply_completed_daily_review_ui(summary: Dictionary) -> void:
+	var utc_date: String = str(summary.get("utc_date", "")).strip_edges()
+	var score_val: int = maxi(0, int(summary.get("score", 0)))
+	var words_val: int = maxi(0, int(summary.get("words_built", 0)))
+	var elapsed_val: int = maxi(0, int(summary.get("elapsed_seconds", 0)))
+
+	if _mode_title_label != null:
+		if utc_date.is_empty():
+			_mode_title_label.text = "DAILY BAG"
+		else:
+			_mode_title_label.text = "DAILY BAG • %s" % utc_date
+	if _timer_label != null:
+		_timer_label.text = TimeManagerAutoLoad.format_time(elapsed_val)
+	if _score_label != null:
+		_score_label.text = "SCORE: %d" % score_val
+	if _words_label != null:
+		_words_label.text = "WORDS: %d/%d" % [words_val, GameSessionScript.FULL_BAG_CLEAR_WORDS]
+	if _bag_label != null:
+		_bag_label.text = "BAG: 00" if bool(summary.get("full_bag_cleared", false)) else "BAG: --"
+	if _last_word_label != null:
+		_last_word_label.text = "DAILY BAG COMPLETED"
+
+	for button: Button in [
+		_backspace_button,
+		_clear_button,
+		_submit_button,
+		_shuffle_button,
+		_swap_button,
+		_discard_button,
+		_finish_button,
+		_pause_button,
+	]:
+		if button != null:
+			button.disabled = true
+
+	if _tile_rack != null:
+		var empty_rack: Array[String] = []
+		for _i: int in range(TileRack.RACK_SIZE):
+			empty_rack.append("")
+		_tile_rack.set_rack_tiles(empty_rack)
+		_tile_rack.set_tactical_mode(TileRack.MODE_NORMAL)
+
+	if _word_stage != null:
+		var empty_stage: Array[Dictionary] = []
+		for _i: int in range(GameSessionScript.WORD_LENGTH):
+			empty_stage.append({"letter": "", "origin_rack_index": -1})
+		_word_stage.set_stage_state(empty_stage, 0)
 
 
 func _open_overlay_if_exists(scene_path: String, overlay_name: String, resume_on_close: bool) -> void:
@@ -981,14 +1303,22 @@ func _open_overlay_if_exists(scene_path: String, overlay_name: String, resume_on
 
 
 func _open_game_over_overlay_if_exists(summary: Dictionary) -> void:
-	if not ResourceLoader.exists(GAME_OVER_SCENE_PATH):
-		print_debug("GameplayScreen: GameOverModal scene '%s' is not yet present; skipping open." % GAME_OVER_SCENE_PATH)
-		return
-
-	var instance: Node = _get_or_instantiate_overlay(GAME_OVER_SCENE_PATH, "GameOverModal")
+	var instance: Node = _game_over_modal
 	if instance == null:
-		return
+		if not ResourceLoader.exists(GAME_OVER_SCENE_PATH):
+			print_debug("GameplayScreen: GameOverModal scene '%s' is not yet present; skipping open." % GAME_OVER_SCENE_PATH)
+			return
+		instance = _get_or_instantiate_overlay(GAME_OVER_SCENE_PATH, "GameOverModal")
+		if instance == null:
+			return
+		_game_over_modal = instance as GameOverModal
+		if _game_over_modal != null:
+			if not _game_over_modal.play_again_requested.is_connected(_on_game_over_play_again_requested):
+				_game_over_modal.play_again_requested.connect(_on_game_over_play_again_requested)
+			if not _game_over_modal.main_menu_requested.is_connected(_on_overlay_main_menu_requested):
+				_game_over_modal.main_menu_requested.connect(_on_overlay_main_menu_requested)
 
+	_sync_overlay_managers()
 	move_child(instance, get_child_count() - 1)
 	if instance.has_method("setup"):
 		instance.call("setup", summary)
@@ -1096,6 +1426,26 @@ func _resolve_word_bank() -> Node:
 	if _word_bank != null and is_instance_valid(_word_bank) and _word_bank.has_method("is_valid_word"):
 		return _word_bank
 	return _lookup_autoload("WordBank", "is_valid_word")
+
+
+func _resolve_daily_manager() -> Node:
+	if _daily_manager != null and is_instance_valid(_daily_manager) and _daily_manager.has_method("is_daily_completed"):
+		return _daily_manager
+	if _daily_manager != null and is_instance_valid(_daily_manager) and _daily_manager.has_method("mark_daily_completed"):
+		return _daily_manager
+	return _lookup_autoload("DailyManager", "mark_daily_completed")
+
+
+func _resolve_stats_manager() -> Node:
+	if _stats_manager != null and is_instance_valid(_stats_manager) and _stats_manager.has_method("record_run"):
+		return _stats_manager
+	return _lookup_autoload("StatsManager", "record_run")
+
+
+func _resolve_share_manager() -> Node:
+	if _share_manager != null and is_instance_valid(_share_manager) and _share_manager.has_method("share_daily_results"):
+		return _share_manager
+	return _lookup_autoload("ShareManager", "share_daily_results")
 
 
 func _lookup_autoload(node_name: String, required_method: String) -> Node:

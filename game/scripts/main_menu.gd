@@ -14,6 +14,8 @@ const STATS_SCENE_PATH: String = "res://scenes/statistics_screen.tscn"
 const HOW_TO_PLAY_SCENE_PATH: String = "res://scenes/how_to_play_modal.tscn"
 const CREDITS_SCENE_PATH: String = "res://scenes/credits_modal.tscn"
 
+const GameplayScreenScript: GDScript = preload("res://scripts/gameplay_screen.gd")
+
 const MODE_DAILY: String = "daily"
 const MODE_FREE_PLAY: String = "free_play"
 const DEFAULT_COUNTDOWN_INTERVAL: float = 1.0
@@ -178,7 +180,23 @@ func _on_daily_button_pressed() -> void:
 			time_manager.call("reset")
 		print_debug("MainMenu: Opening completed Daily Bag summary review.")
 		daily_requested.emit(true)
+		if is_inside_tree() and ResourceLoader.exists(GAMEPLAY_SCENE_PATH):
+			var utc_date: String = ""
+			if daily_manager != null and daily_manager.has_method("get_current_utc_date_string"):
+				utc_date = str(daily_manager.call("get_current_utc_date_string")).strip_edges()
+			var review_summary: Dictionary = {}
+			if daily_manager != null and daily_manager.has_method("get_daily_record"):
+				var raw_record: Variant = daily_manager.call("get_daily_record", utc_date)
+				if raw_record is Dictionary:
+					review_summary = (raw_record as Dictionary).duplicate(true)
+			review_summary["mode"] = MODE_DAILY
+			if not utc_date.is_empty():
+				review_summary["utc_date"] = utc_date
+			GameplayScreenScript.request_completed_daily_review(review_summary)
+			_transition_to_scene_if_exists(GAMEPLAY_SCENE_PATH)
 		return
+
+	GameplayScreenScript.clear_pending_completed_daily_review()
 
 	var has_daily_save: bool = false
 	if save_manager != null and save_manager.has_method("has_save"):
@@ -207,6 +225,7 @@ func _on_daily_button_pressed() -> void:
 
 
 func _on_free_play_button_pressed() -> void:
+	GameplayScreenScript.clear_pending_completed_daily_review()
 	var save_manager: Node = _resolve_save_manager()
 	var game_manager: Node = _resolve_game_manager()
 	var time_manager: Node = _resolve_time_manager()
